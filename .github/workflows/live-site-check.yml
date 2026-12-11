@@ -1,0 +1,24 @@
+name: Shady Lake public demo smoke check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify live root serves the approved dashboard
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 2             --output /tmp/shady-lake.html             https://shady-lake-demo-production.up.railway.app/
+          grep -q 'SHADY' /tmp/shady-lake.html
+          grep -q 'doorbell-indoor' /tmp/shady-lake.html
+          echo "Public demo root: PASS"
+      - name: Verify read-only health endpoint
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 2             https://shady-lake-demo-production.up.railway.app/healthz             | grep -q '"status":"ok"'
+          echo "Public demo health: PASS"
