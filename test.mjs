@@ -148,6 +148,10 @@ test('local server serves only approved page with locked-down headers', async ()
     assert.equal(response.headers.get('x-frame-options'), 'DENY');
     assert.equal(response.headers.get('cache-control'), 'no-store, max-age=0');
     assert.equal((await fetch(base + '/', { method: 'HEAD' })).status, 200);
+    const health = await fetch(base + '/healthz');
+    assert.equal(health.status, 200);
+    assert.equal((await health.json()).status, 'ok');
+    assert.equal((await fetch(base + '/?test=1')).status, 200);
     assert.equal((await fetch(base + '/secrets')).status, 404);
     assert.equal((await fetch(base + '/', { method: 'POST' })).status, 405);
   } finally {
