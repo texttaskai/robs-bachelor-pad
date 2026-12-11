@@ -39,7 +39,7 @@ function dashboard(sharedStorage = new Map()) {
   }
   for (const id of ids) elements.set(id, make(id));
   const groups = {
-    '[data-scene]': ['morning', 'lounge', 'movie'].map(x => make('scene-' + x, { scene: x }, x)),
+    '[data-scene]': ['morning', 'lounge', 'movie', 'date'].map(x => make('scene-' + x, { scene: x }, x)),
     '[data-outscene]': ['sunset', 'porch', 'off'].map(x => make('outscene-' + x, { outscene: x }, x)),
     '[data-fan]': [1, 2, 3].map(x => make('fan-' + x, { fan: String(x) })),
     '[data-rotary]': [elements.get('interior-dial'), elements.get('exterior-dial')]
@@ -70,7 +70,7 @@ test('approved faceplate structure and a single valid inline script', () => {
   for (const expected of ['interior', 'exterior', 'doorbell-indoor', 'door-glass', 'hand-hour', 'hand-minute', 'interior-dial', 'exterior-dial']) {
     assert.ok(ids.includes(expected), 'missing ' + expected);
   }
-  assert.match(html, /GE STEREO EDITION 0\.3/);
+  assert.match(html, /GE STEREO EDITION 0\.4/);
   assert.match(html, /SIMULATION ONLY/);
   assert.doesNotMatch(html, /<script[^>]+src=/);
 });
@@ -87,10 +87,29 @@ test('mechanically interlocked interior and exterior scene keys', () => {
   press('[data-scene]', 'morning');
   assert.equal(selected('[data-scene]')[0].dataset.scene, 'morning');
   assert.equal(d.elements.get('interior-value').textContent, '90%');
+  press('[data-scene]', 'date');
+  assert.equal(selected('[data-scene]').length, 1, 'Date Night replaces the prior physical key');
+  assert.equal(selected('[data-scene]')[0].dataset.scene, 'date');
+  assert.equal(d.elements.get('interior-value').textContent, '32%');
+  assert.equal(d.elements.get('scene-status').textContent, 'DATE NIGHT');
+  press('[data-scene]', 'lounge');
+  assert.equal(selected('[data-scene]').length, 1, 'previous Date Night key springs up');
+  assert.equal(selected('[data-scene]')[0].dataset.scene, 'lounge');
   press('[data-outscene]', 'off');
   assert.equal(selected('[data-outscene]').length, 1);
   assert.equal(selected('[data-outscene]')[0].dataset.outscene, 'off');
   assert.equal(d.elements.get('exterior-value').textContent, '0%');
+});
+
+test('Date Night key remains selected on browser refresh', () => {
+  const store = new Map();
+  const d = dashboard(store);
+  d.groups['[data-scene]'].find(x => x.dataset.scene === 'date').dispatch('click');
+  const reloaded = dashboard(store);
+  assert.equal(reloaded.elements.get('scene-status').textContent, 'DATE NIGHT');
+  assert.equal(reloaded.elements.get('interior-value').textContent, '32%');
+  assert.equal(reloaded.groups['[data-scene]'].filter(x => x.getAttribute('aria-pressed') === 'true').length, 1);
+  assert.equal(reloaded.groups['[data-scene]'].find(x => x.dataset.scene === 'date').getAttribute('aria-pressed'), 'true');
 });
 
 test('rotary knobs update values, preserve state and isolate arrow keys', () => {
