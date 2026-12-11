@@ -1,0 +1,22 @@
+name: Atlas Voice Lab security checks
+on:
+  push:
+    branches:
+      - feature/atlas-voice-lab-0.1
+  pull_request:
+    paths:
+      - voice-lab/**
+      - .github/workflows/voice-lab-check.yml
+permissions:
+  contents: read
+jobs:
+  local-voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify voice lab without OpenAI credentials
+        run: node --test voice-lab/test.mjs
