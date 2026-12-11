@@ -1,41 +1,56 @@
 # Rob's Bachelor Pad — Shady Lake
 
-A small, local-first control dashboard for the bachelor pad. **Version 0.1 is a simulation**: no real devices, microphone, Bluetooth audio, AI service, doorbell camera, or phone automations are connected.
+## GE Stereo Edition 0.3
 
-## Run in the Codespace
+**Status: approved prototype, simulation only.** The interface recreates the feel of an aged walnut GE hi-fi: yellowed ivory interlocked push keys, rotary LED dials, a vintage analog clock with digital time beneath, and a front-door display in the old radio-dial position.
 
-From the repository terminal:
+No live home devices, doorbell camera, voice AI, microphone, Bluetooth speakers, or phone automations are connected. Every control currently changes **only simulated browser state**.
+
+### Start in GitHub Codespaces
+
+Run in the repo terminal:
 
 ```bash
-HOST=0.0.0.0 node server.mjs
+git pull --ff-only
+npm test
+HOST=0.0.0.0 npm start
 ```
 
-Open the forwarded **port 8787** in the Codespaces **Ports** tab. Keep the port **private**. Stop the server with `Ctrl+C`.
+Open **port 8787** in Codespaces' **Ports** tab. **Keep its visibility Private.** Stop the server with `Ctrl+C`. If port 8787 is already in use, stop the previous instance rather than starting another.
 
-No `npm install`, cloud deployment, or API key is required.
+No `npm install` is needed: Node 22+ and built-in modules are all that is required.
 
-## What to try
+### Start on the Windows laptop
 
-- Tap **Interior** and **Exterior** (or swipe left/right on a touchscreen).
-- Try Lake Morning, Afternoon Lounge, and Movie Night scene buttons.
-- Move the LED brightness sliders.
-- Toggle the simulated Levoit purifier, fan speed, and pathway lights.
-- Tap **Try arrival** for the scripted Atlas welcome.
-- Switch to Exterior and tap **Test doorbell**.
+Download or clone this repository onto the laptop, and make sure Node.js 22+ is installed.
 
-The controls are **demos only**. Settings persist in that browser's local storage. Other browsers or tablets will not share state yet.
+- Double-click **`launch-local.cmd`** to open the dashboard on that laptop only.
+- Double-click **`launch-lan.cmd`** **only on trusted private home Wi-Fi** to make the simulation reachable by a Lenovo tablet. Use the laptop's Wi-Fi IPv4 address and port 8787 in the tablet browser; Windows Firewall should be permitted for **Private** networks only.
+- To stop either launcher, press `Ctrl+C` in its terminal. A public Wi-Fi network, internet port forwarding, or a public domain must **not** be used for this unauthenticated prototype.
 
-## Roles and eventual integration
+The laptop is the planned local server; the tablet is a touch interface. State is **per browser** (localStorage), **not synchronized** across laptop/tablet.
 
-- **Windows laptop:** planned authoritative local server, automations, device adapters, and optional AI/voice service.
-- **One Lenovo tablet:** landscape display and touch controls, not the system brain.
-- **Bluetooth speakers:** planned speech output once paired with the laptop.
-- **Phone:** event/arrival triggers only.
+### Controls to check
 
-The dashboard currently consists of `index.html` and a Node built-in HTTP server in `server.mjs`, with **zero third-party dependencies**.
+1. Switch between Interior and Exterior. Touchscreen swipe left/right is available away from the rotary knobs and other controls.
+2. Press Lake Morning, Afternoon Lounge, then Movie Night: only one large punch key in the bank is depressed at once.
+3. Turn the circular LED dial; for accessibility, focus it and use arrow keys, Home, or End.
+4. Toggle simulated purifier power and fan speed; check exterior presets and pathway lights.
+5. On Interior, press **TEST RING**: the embedded front-door display shows a demo ring, then resets after nine seconds. No video feed is present.
+6. Test the Atlas welcome and refresh to confirm simulated state persists in the same browser.
 
-## Future capsule idea
+### Security and release discipline
 
-Keep this project separate from Operational Archeology and TexttASKAI production. If we later make a portable product/capsule, package reusable instructions and configuration **without personal addresses, credentials, private device tokens, or API keys**.
+- The Node server binds to `127.0.0.1` by default; `HOST=0.0.0.0` explicitly enables network access.
+- The server is read-only. It exposes only the demo page; it has no device control, storage API, microphone, login, or secret material.
+- CSP restricts scripts by exact-byte SHA-256 hash and denies external connections; other security headers prohibit framing, camera/mic permission, and referrer leakage.
+- `npm test` runs Node's built-in test suite: control interactions, state persistence, doorbell reset, structure, and HTTP/security checks. GitHub Actions runs the same checks on pushes.
+- The repo is currently **public**. Never commit household access tokens, API keys, Wi-Fi passwords, personal IP addresses, device IDs, actual footage, or photos without reviewing privacy.
+- Before integrating **real device control** in the future, design authentication, authorization, and secure LAN access separately. This release is not a security or door-access system.
+- Development is isolated from Operational Archeology and TexttASKAI production.
 
-> Shady Lake is a playground. KISS — reduce the work, not the proof.
+### Approved design preservation
+
+The original owner-approved interface is anchored by Git commit **`3dbf4bb46f2a95711d80e21f3bec15a5dc5df8b5`** and branch **`archive/approved-ge-stereo-0.3`**. This commit is recoverable independently of later hardening. The hardened candidate is captured on **`release/ge-stereo-0.3`** after release finalization.
+
+**Shady Lake rule: keep the vintage controls; add capabilities without turning it into a generic dashboard.**
