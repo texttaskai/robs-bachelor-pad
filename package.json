@@ -1,0 +1,11 @@
+{
+  "name": "robs-bachelor-pad",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Shady Lake GE Stereo Edition — local simulation-only prototype",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test.mjs"
+  }
+}
