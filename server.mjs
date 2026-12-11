@@ -22,7 +22,25 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.url !== '/' && req.url !== '/index.html') {
+  // Railway and other reverse proxies may send query strings or absolute-form URLs.
+  // Resolve the pathname explicitly while still serving only approved routes.
+  let pathname;
+  try {
+    pathname = new URL(req.url || '/', 'http://localhost').pathname;
+  } catch {
+    pathname = '';
+  }
+  if (pathname === '/healthz') {
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    res.end(req.method === 'HEAD' ? undefined : '{"status":"ok","app":"bachelor-pad","version":"0.3.1"}');
+    return;
+  }
+  if (pathname !== '/' && pathname !== '/index.html') {
+    console.warn('Unmatched request route', JSON.stringify({ method: req.method, url: req.url, pathname }));
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Not found');
     return;
