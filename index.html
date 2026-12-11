@@ -138,6 +138,50 @@ input[type=range]{accent-color:#d3a06a;height:23px}
 @media(max-width:1000px){.topbar{padding:10px 13px}.content{padding:12px}.grid{grid-template-columns:1fr}.panel{padding:13px}.scene-row{margin-bottom:10px}.door-monitor{grid-template-columns:135px minmax(0,1fr) 135px}.door-top,.door-bottom{padding:5px}.door-glass{height:96px}}
 @media(max-width:700px){body{padding:5px}.shell{min-height:calc(100dvh - 10px);border-width:5px}.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand clock" "nav nav";padding:8px 10px;gap:6px}.brand{grid-area:brand;min-width:0;width:auto}.brand strong{font-size:20px}.clock{grid-area:clock;min-width:65px;display:flex}.clock-face{height:43px;width:43px}.clock strong{font-size:13px}.clock small{display:none}.nav{grid-area:nav;justify-content:stretch;width:100%;padding:3px}.nav button{min-width:0;flex:1;padding:9px 7px}.content{padding:10px;gap:9px}.hero h2{font-size:25px}.hero p{font-size:11px}.mode-mark strong{font-size:10px}.mode-mark small{font-size:9px}.door-monitor{grid-template-columns:1fr;gap:4px;padding:6px}.door-top,.door-bottom{flex-direction:row;align-items:center;justify-content:space-between;border:0;padding:4px}.door-top em{display:inline;margin:0}.door-glass{height:86px}.door-center strong{font-size:15px}.door-bottom .chip{width:auto}.scene-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.push{padding:7px;min-height:66px}.push b{font-size:11px}.push small{font-size:9px}.mini-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.footer{padding:8px;letter-spacing:0}.footer .demo-label{font-size:9px}}
 @media(max-width:390px){.scene-row{grid-template-columns:1fr}.mini-grid{grid-template-columns:1fr}.hero{display:block}.mode-mark{display:none}}
+
+/* GE Stereo Edition 0.3: aged veneer, ivory interlocked keys, rotary dials. */
+body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),repeating-linear-gradient(92deg,#4a2b19 0 3px,#87562e 4px 7px,#5d3921 9px 15px,#a16f3d 16px 18px,#59351f 21px 35px)}
+.shell{border:11px solid #8e5a30;border-radius:12px;box-shadow:0 20px 55px #170c06c9,inset 0 0 0 2px #bc844b,inset 0 0 0 5px #49301d;background:repeating-linear-gradient(94deg,#603b22 0 3px,#935f35 4px 8px,#714829 9px 16px,#ad7240 17px 22px,#51321e 23px 39px)}
+.topbar{background:linear-gradient(108deg,#e6d7af,#d2bd95 25%,#e5cea2 47%,#bdaa80 78%,#dfc9a1);box-shadow:inset 0 2px #fff4d0a1,inset 0 -3px #8d735853,0 4px #151c16}
+.content{background:radial-gradient(ellipse at 11% 6%,#cfac6330,transparent 52%),linear-gradient(150deg,#302e27,#202824 67%,#2b2922)}
+.panel{background:radial-gradient(ellipse at 90% 3%,#d3b77314,transparent 69%),linear-gradient(165deg,#424138,#272c29 56%,#282a24);border:2px solid #a99b7e;box-shadow:inset 0 0 0 3px #161c19,inset 0 2px #cfc39d5e,0 7px 13px #0008;border-radius:3px}
+.panel-title{color:#f1d7a0}
+.door-monitor{background:linear-gradient(100deg,#44402e,#2b332b 45%,#2a302c);border-color:#ae8b59}
+
+/* Interlocked piano keys: the selected key is down; the old key springs back up. */
+.scene-row{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:9px;padding:11px 10px 18px;margin:0 0 20px;background:linear-gradient(#13120f,#41392c 14%,#211f1b);border:2px solid #78664e;border-radius:2px;box-shadow:inset 0 3px 12px #080807,0 1px #c2a67f66}
+.scene-row:before{content:"";position:absolute;inset:5px;border:1px solid #aa906b44;pointer-events:none}
+.push{z-index:1;position:relative;display:flex;flex-direction:column;justify-content:center;text-align:center;min-width:0;min-height:84px;padding:12px 5px 9px;border:2px solid #ab9977;border-bottom:3px solid #7b6b50;border-radius:2px;color:#3b3020;background:radial-gradient(ellipse at 80% 3%,#fff7dd9a,transparent 70%),linear-gradient(100deg,#aa9878,#dfcca6 19%,#e9d8ae 52%,#baa47b 89%,#968265);box-shadow:0 9px 0 #645641,0 11px 0 #242019,0 16px 10px #0009,inset 2px 0 #fff9db9c,inset -2px 0 #6551345b;transform:translateY(0);transition:transform 220ms cubic-bezier(.2,1.45,.3,1),box-shadow 220ms,background 220ms}
+.push:before{content:"";position:absolute;top:5px;left:5px;right:5px;height:8px;background:linear-gradient(#fff9ddbb,#c5b38d15);border-bottom:1px solid #927c587b;pointer-events:none}
+.push:after{top:auto;right:auto;left:50%;bottom:7px;transform:translateX(-50%);height:3px;width:9px;border-radius:0;background:#847354;box-shadow:inset 0 1px #fce3b0aa}
+.push b{font-size:clamp(10px,1.14vw,14px);font-weight:800;letter-spacing:.045em;text-transform:uppercase;line-height:1.2}
+.push small{font-size:9px;letter-spacing:.02em;text-transform:uppercase;color:#5f523e;margin-top:6px}
+.push[aria-pressed="true"],.push:active{transform:translateY(9px);color:#312719;border-color:#917b56;background:linear-gradient(115deg,#a99675,#d1bd92 52%,#98835f);box-shadow:0 1px 0 #5f503a,0 2px 2px #000b,inset 1px 5px 9px #604b2e61}
+.push[aria-pressed="true"] small{color:#52432d}
+.push[aria-pressed="true"]:after{background:#d59c52;box-shadow:0 0 8px #ecc083}
+.push:focus-visible{outline:3px solid #f1c883;outline-offset:3px}
+
+/* Brushed brass mounting plate, raised ivory grip, radial index marks. */
+.rotary-unit{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:145px;margin:7px 0 8px;padding:9px 10px 13px;border:1px solid #8b795a;border-radius:3px;background:linear-gradient(93deg,#99835f,#dbc9a0 19%,#e2d3ac 53%,#ad9874 87%,#857151);box-shadow:inset 0 0 0 3px #59493221,inset 0 2px 6px #fff8d840,0 4px 7px #0007}
+.rotary-unit:before,.rotary-unit:after{content:"";position:absolute;top:11px;width:5px;height:5px;border-radius:50%;background:#766248;box-shadow:inset 0 1px 2px #0009}
+.rotary-unit:before{left:12px}.rotary-unit:after{right:12px}
+.dial-surround{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:112px;height:112px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 225deg,#62523b 0deg 1.2deg,transparent 1.2deg 22.5deg);-webkit-mask-image:radial-gradient(transparent 0 43px,#000 44px 51px,transparent 52px);mask-image:radial-gradient(transparent 0 43px,#000 44px 51px,transparent 52px)}
+.rotary-knob{width:82px;height:82px;position:relative;z-index:1;display:grid;place-items:center;border-radius:50%;border:3px solid #837055;background:radial-gradient(circle at 26% 20%,#fff6d7,#b7a17a 46%,#7f6d50 75%,#363329 99%);box-shadow:0 0 0 2px #c0a677,0 3px 0 #39352b,0 7px 9px #0008,inset 0 0 0 2px #e5d1a3,inset 2px 2px 10px #ffefc997;touch-action:none;cursor:grab;user-select:none}
+.rotary-knob:active{cursor:grabbing}
+.rotary-knob:focus-visible{outline:3px solid #6e4424;outline-offset:7px}
+.dial-face{display:block;position:relative;width:68px;height:68px;border-radius:50%;transform:rotate(var(--dial-angle,-135deg));transition:transform 75ms linear;background:repeating-conic-gradient(#c9ba92 0deg 4deg,#a49776 4deg 7deg,#d1c19b 7deg 11deg);box-shadow:inset 0 2px 5px #fff9d9a5,inset 0 -4px 8px #5d503a87,0 0 0 1px #625844}
+.dial-face:before{content:"";position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 25% 20%,#e9d3a6,#91805d 78%);box-shadow:inset 0 2px 4px #fff9ddad}
+.dial-pointer{position:absolute;top:4px;left:50%;transform:translateX(-50%);height:21px;width:4px;border-radius:2px;background:#70482e;box-shadow:0 1px #fce0b1;z-index:2}
+.dial-markings{width:min(220px,100%);display:flex;justify-content:space-between;gap:7px;align-items:center;margin-top:13px;color:#594a36;letter-spacing:.08em;font-size:9px;font-weight:800}
+.dial-markings span:nth-child(2){font-size:10px;letter-spacing:.14em}
+.control{margin-bottom:5px}
+.number{background:#232821;border:1px solid #675a43;border-radius:2px;color:#eeb977;box-shadow:inset 0 2px 5px #0008;padding:4px;min-width:66px;font:600 19px/1.3 Georgia,serif}
+.chip-row .chip{border-radius:2px;box-shadow:0 5px #4b473a,0 8px 6px #0007;transform:translateY(0);transition:transform 170ms,box-shadow 170ms}
+.chip-row .chip[aria-pressed="true"]{transform:translateY(5px);box-shadow:0 0 #4b473a,inset 0 3px 7px #68513c89}
+@media(max-width:1000px) and (min-width:741px){.grid{grid-template-columns:minmax(0,1.17fr) minmax(260px,.83fr)}.panel{padding:12px}.scene-row{gap:6px}.push{min-height:72px}.rotary-unit{min-height:130px}.rotary-knob{width:76px;height:76px}.dial-face{width:62px;height:62px}.dial-surround{width:103px;height:103px}}
+@media(max-width:740px){.scene-row{grid-template-columns:repeat(3,minmax(0,1fr));padding:9px 7px 15px;gap:6px}.push{min-height:75px;padding:11px 3px 7px}.push b{font-size:10px}.push small{font-size:8px}.rotary-unit{min-height:130px}}
+@media(max-width:390px){.scene-row{grid-template-columns:repeat(3,minmax(0,1fr))}.push b{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.push,.dial-face{transition:none!important}}
 </style>
 </head>
 <body>
