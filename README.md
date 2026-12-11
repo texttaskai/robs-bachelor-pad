@@ -1,10 +1,10 @@
 # Rob's Bachelor Pad — Shady Lake
 
-## GE Stereo Edition 0.4 (Date Night candidate)
+## GE Stereo Edition 0.4 — live simulation demo
 
 The 0.4 candidate adds a **fourth mechanically interlocked interior punch key: Date Night**. Pressing it sets the simulated living-room LED level to 32%, updates the scene dial/status, and releases whichever previous key was selected. It remains selected after refresh in that browser. No real lights, music, cameras, speakers, or connected services are activated.
 
-**Approved baseline remains 0.3:** the immutable `archive/approved-ge-stereo-0.3` branch and stable `release/ge-stereo-0.3` branch are preserved; only the development build moves forward until the candidate is tested.
+**Live 0.4 demo:** https://shady-lake-demo-production.up.railway.app/ — the public URL is simulation-only and provides no actual home control. Release 0.4 is pinned to Git commit `9d00a93ab50416def90d751caaae2a3f429ea5b7` on `release/ge-stereo-0.4`, with passing code tests and public root/health checks. **Approved 0.3 remains preserved** in `archive/approved-ge-stereo-0.3` and `release/ge-stereo-0.3`.
 
 ## GE Stereo Edition 0.3 (approved baseline)
 
