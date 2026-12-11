@@ -286,13 +286,13 @@ document.querySelectorAll('[data-scene]').forEach(function(b){b.addEventListener
 document.querySelectorAll('[data-outscene]').forEach(function(b){b.addEventListener('click',function(){state.outscene=b.dataset.outscene;state.outside=state.outscene==='off'?0:state.outscene==='porch'?85:55;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
 
 function adjustDial(dial,level){var key=dial.dataset.rotary;state[key]=Math.max(0,Math.min(100,Math.round(level)));render();note((key==='inside'?'Interior':'Exterior')+' brightness: '+state[key]+'% (simulation).');}
-function dialPointer(dial,e){var b=dial.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;if(Math.hypot(x,y)<9)return;var d=Math.atan2(y,x)*180/Math.PI+90;d=((d+540)%360)-180;adjustDial(dial,(Math.max(-135,Math.min(135,d))+135)/2.7);}
+function dialPointer(dial,e){var b=dial.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;if(Math.hypot(x,y)<9)return;var d=Math.atan2(y,x)*180/Math.PI+90;d=((d+540)%360)-180;if(Math.abs(d)>135)return;adjustDial(dial,(d+135)/2.7);}
 document.querySelectorAll('[data-rotary]').forEach(function(dial){
 dial.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();dial.focus();dial.setPointerCapture(e.pointerId);dialPointer(dial,e);});
 dial.addEventListener('pointermove',function(e){if(dial.hasPointerCapture(e.pointerId))dialPointer(dial,e);});
 dial.addEventListener('pointerup',function(e){if(dial.hasPointerCapture(e.pointerId))dial.releasePointerCapture(e.pointerId);});
 dial.addEventListener('pointercancel',function(e){if(dial.hasPointerCapture(e.pointerId))dial.releasePointerCapture(e.pointerId);});
-dial.addEventListener('keydown',function(e){var key=dial.dataset.rotary,step=e.shiftKey?10:5,v=state[key];if(e.key==='ArrowUp'||e.key==='ArrowRight')v+=step;else if(e.key==='ArrowDown'||e.key==='ArrowLeft')v-=step;else if(e.key==='Home')v=0;else if(e.key==='End')v=100;else return;e.preventDefault();adjustDial(dial,v);});
+dial.addEventListener('keydown',function(e){var key=dial.dataset.rotary,step=e.shiftKey?10:5,v=state[key];if(e.key==='ArrowUp'||e.key==='ArrowRight')v+=step;else if(e.key==='ArrowDown'||e.key==='ArrowLeft')v-=step;else if(e.key==='Home')v=0;else if(e.key==='End')v=100;else return;e.preventDefault();e.stopPropagation();adjustDial(dial,v);});
 });
 
 document.getElementById('purifier').addEventListener('click',function(){state.purifier=!state.purifier;render();note('Levoit simulated '+(state.purifier?'on':'off')+'.');});
