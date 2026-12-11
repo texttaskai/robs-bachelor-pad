@@ -182,6 +182,18 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 @media(max-width:740px){.scene-row{grid-template-columns:repeat(3,minmax(0,1fr));padding:9px 7px 15px;gap:6px}.push{min-height:75px;padding:11px 3px 7px}.push b{font-size:10px}.push small{font-size:8px}.rotary-unit{min-height:130px}}
 @media(max-width:390px){.scene-row{grid-template-columns:repeat(3,minmax(0,1fr))}.push b{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.push,.dial-face{transition:none!important}}
+
+/* Edition 0.4 — fourth ivory interlock; no new framework or display surface. */
+.scene-row.interior-keys{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:740px){
+ .scene-row.interior-keys{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .scene-row.interior-keys .push{padding-inline:2px}
+ .scene-row.interior-keys .push b{font-size:9px}
+ .scene-row.interior-keys .push small{font-size:8px}
+}
+@media(max-width:390px){
+ .scene-row.interior-keys{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
@@ -208,10 +220,11 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
  <div class="grid">
   <div class="panel">
    <div class="panel-head"><h3 class="panel-title">Mood presets</h3><span class="lamp">READY</span></div>
-   <div class="scene-row">
+   <div class="scene-row interior-keys">
     <button class="push" data-scene="morning" aria-pressed="false"><b>Lake Morning</b><small>Easy does it</small></button>
     <button class="push" data-scene="lounge" aria-pressed="true"><b>Afternoon Lounge</b><small>Stay a while</small></button>
     <button class="push" data-scene="movie" aria-pressed="false"><b>Movie Night</b><small>Lights down</small></button>
+    <button class="push" data-scene="date" aria-pressed="false"><b>Date Night</b><small>Low & golden</small></button>
    </div>
    <div class="control"><div><b>Living room LEDs</b><p>Soft light, no harsh edges</p></div><span class="number" id="interior-value">65%</span></div>
    <div class="rotary-unit"><div class="dial-surround" aria-hidden="true"></div><div class="rotary-knob" id="interior-dial" role="slider" tabindex="0" data-rotary="inside" aria-label="Living room LED brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" aria-valuetext="65 percent"><span class="dial-face"><span class="dial-pointer"></span></span></div><div class="dial-markings"><span>MIN</span><span>LED LEVEL</span><span>MAX</span></div></div>
@@ -258,7 +271,7 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 </section>
 </div>
 <footer class="footer">
- <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.3</span>
+ <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.4</span>
  <span id="event" role="status" aria-live="polite">Ready for a little fun.</span>
  <span class="demo-label">SIMULATION ONLY • NO LIVE DEVICE CONTROL</span>
 </footer>
@@ -281,8 +294,8 @@ function note(message){document.getElementById('event').textContent=message;}
 function selectPage(page){for(var name of ['interior','exterior']){var active=name===page;document.getElementById(name).hidden=!active;var btn=document.getElementById('tab-'+name);btn.setAttribute('aria-selected',String(active));btn.tabIndex=active?0:-1;}note(page==='interior'?'Interior panel ready.':'Exterior panel ready.');}
 document.getElementById('tab-interior').addEventListener('click',function(){selectPage('interior')});
 document.getElementById('tab-exterior').addEventListener('click',function(){selectPage('exterior')});
-function render(){for(var dial of document.querySelectorAll('[data-rotary]')){var level=state[dial.dataset.rotary];dial.setAttribute('aria-valuenow',String(level));dial.setAttribute('aria-valuetext',level+' percent');dial.style.setProperty('--dial-angle',(-135+level*2.7)+'deg');}document.getElementById('interior-value').textContent=state.inside+'%';document.getElementById('exterior-value').textContent=state.outside+'%';document.getElementById('porch-status').textContent=state.outside+'%';document.getElementById('scene-status').textContent=state.scene==='morning'?'LAKE MORNING':state.scene==='movie'?'MOVIE NIGHT':'LOUNGE';document.querySelectorAll('[data-scene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.scene===state.scene))});document.querySelectorAll('[data-outscene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.outscene===state.outscene))});document.getElementById('purifier').setAttribute('aria-pressed',String(state.purifier));document.getElementById('purifier-label').textContent=state.purifier?'Purifier running · demo':'Purifier off';document.querySelectorAll('[data-fan]').forEach(function(b){b.setAttribute('aria-pressed',String(Number(b.dataset.fan)===state.fan))});document.getElementById('pathway').setAttribute('aria-pressed',String(state.pathway));document.getElementById('pathway').textContent=state.pathway?'ON':'OFF';save();}
-document.querySelectorAll('[data-scene]').forEach(function(b){b.addEventListener('click',function(){state.scene=b.dataset.scene;state.inside=state.scene==='movie'?16:state.scene==='morning'?90:65;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
+function render(){for(var dial of document.querySelectorAll('[data-rotary]')){var level=state[dial.dataset.rotary];dial.setAttribute('aria-valuenow',String(level));dial.setAttribute('aria-valuetext',level+' percent');dial.style.setProperty('--dial-angle',(-135+level*2.7)+'deg');}document.getElementById('interior-value').textContent=state.inside+'%';document.getElementById('exterior-value').textContent=state.outside+'%';document.getElementById('porch-status').textContent=state.outside+'%';document.getElementById('scene-status').textContent=state.scene==='morning'?'LAKE MORNING':state.scene==='movie'?'MOVIE NIGHT':state.scene==='date'?'DATE NIGHT':'LOUNGE';document.querySelectorAll('[data-scene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.scene===state.scene))});document.querySelectorAll('[data-outscene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.outscene===state.outscene))});document.getElementById('purifier').setAttribute('aria-pressed',String(state.purifier));document.getElementById('purifier-label').textContent=state.purifier?'Purifier running · demo':'Purifier off';document.querySelectorAll('[data-fan]').forEach(function(b){b.setAttribute('aria-pressed',String(Number(b.dataset.fan)===state.fan))});document.getElementById('pathway').setAttribute('aria-pressed',String(state.pathway));document.getElementById('pathway').textContent=state.pathway?'ON':'OFF';save();}
+document.querySelectorAll('[data-scene]').forEach(function(b){b.addEventListener('click',function(){state.scene=b.dataset.scene;state.inside=state.scene==='movie'?16:state.scene==='morning'?90:state.scene==='date'?32:65;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
 document.querySelectorAll('[data-outscene]').forEach(function(b){b.addEventListener('click',function(){state.outscene=b.dataset.outscene;state.outside=state.outscene==='off'?0:state.outscene==='porch'?85:55;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
 
 function adjustDial(dial,level){var key=dial.dataset.rotary;state[key]=Math.max(0,Math.min(100,Math.round(level)));render();note((key==='inside'?'Interior':'Exterior')+' brightness: '+state[key]+'% (simulation).');}
