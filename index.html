@@ -77,6 +77,67 @@ input[type=range]{width:100%;height:26px;accent-color:#d8ac6f;cursor:pointer}
 @media(max-width:920px){.topbar{padding:12px 14px}.content{padding:15px}.grid{grid-template-columns:1fr}.hero h2{font-size:29px}.clock strong{font-size:19px}.nav button{min-width:95px;padding:10px}.scene-row{grid-template-columns:repeat(3,1fr)}.footer{flex-wrap:wrap}}
 @media(max-width:560px){.topbar{flex-wrap:wrap}.brand{width:100%}.clock{display:none}.nav{width:100%;justify-content:center}.nav button{flex:1}.scene-row{grid-template-columns:1fr}.mini-grid{grid-template-columns:1fr 1fr}.atlas{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* GE STEREO EDITION 0.2 — visual faceplate only. Existing device state/logic retained. */
+:root{--ink:#211d19;--panel:#292a27;--panel2:#3a3b34;--cream:#f4e6c9;--muted:#bab5a4;--amber:#df9e45;--orange:#a85e32;--line:#aea58f;--deep:#101513;--ok:#a5c1a0}
+html,body{background:#281a13}
+body{padding:16px;background:repeating-linear-gradient(92deg,#412a1b 0px,#52331d 4px,#412819 7px,#533720 17px,#382318 27px),linear-gradient(#3d2b1e,#241710)}
+.shell{max-width:1400px;min-height:calc(100dvh - 32px);border:9px solid #6f4729;border-radius:17px;padding:0;background:linear-gradient(135deg,#2e2c28,#111816);box-shadow:0 22px 60px #130b07c9,inset 0 0 0 2px #ad7346,inset 0 0 0 5px #27190f}
+.topbar{padding:14px 27px;gap:12px;background:repeating-linear-gradient(0deg,#c8bda6 0,#c5b8a2 2px,#bcb19b 3px,#c2b6a1 5px);border-bottom:5px solid #886c4b;box-shadow:inset 0 2px #f5e6cd,0 4px 0 #191b18;color:#332b23}
+.brand small,.micro{color:#daa15c}
+.brand small{font-size:9px;letter-spacing:.21em;color:#63513f}
+.brand strong{font-family:Georgia,'Times New Roman',serif;color:#33291f;font-size:clamp(21px,2.4vw,31px);font-weight:700;letter-spacing:.09em}
+.brand em{color:#97552d}
+.nav{padding:4px;gap:5px;border:1px solid #817564;border-radius:4px;background:#393832;box-shadow:inset 0 2px 6px #0007}
+.nav button{min-width:112px;padding:12px 15px;border-radius:3px;background:linear-gradient(#dad6c8,#8f8c7d);color:#313029;box-shadow:0 3px 0 #514d42,inset 0 1px #fff;letter-spacing:.15em;font-size:11px}
+.nav button[aria-selected=true]{background:linear-gradient(#f1d9ad,#b68c55);color:#2d241a;box-shadow:0 1px 0 #514d42,inset 0 2px 4px #775427a6;transform:translateY(2px)}
+.clock{min-width:82px;gap:3px;color:#332b23}
+.clock-face{width:58px;height:58px;border-color:#71533a;box-shadow:0 0 0 2px #ded0ad,0 2px 5px #0005;background:radial-gradient(circle,#303b33 0 61%,transparent 62%),repeating-conic-gradient(from 0deg,#c89b60 0deg 2deg,transparent 2deg 30deg),linear-gradient(150deg,#625038,#25302b)}
+.clock strong{color:#332921;font-size:15px;font-weight:800;letter-spacing:.1em}
+.clock small{font-size:8px;color:#635445}
+.content{padding:17px 23px 14px;gap:16px;background:repeating-linear-gradient(0deg,#252824 0px,#232622 2px,#222520 3px,#232722 5px)}
+.hero{margin-bottom:11px;padding:3px 2px}
+.hero h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(25px,2.7vw,39px);font-weight:400;color:#e9d8b8;letter-spacing:.01em}
+.hero p{color:#bdb3a0}
+.hero .micro{font-size:9px;letter-spacing:.25em}
+.mode-mark{border-left:2px solid #ad793e}.mode-mark strong{font-size:13px;letter-spacing:.09em}.mode-mark small{letter-spacing:.1em}
+.grid{grid-template-columns:minmax(0,1.28fr) minmax(280px,.82fr);gap:14px}
+.panel{background:linear-gradient(155deg,#393a32,#272c28 53%,#222622);border:1px solid #a39a83;border-radius:5px;padding:16px;box-shadow:inset 0 2px #a3a49732,inset 0 0 0 3px #161c1880,0 6px 11px #0006}
+.panel-head{padding-bottom:10px;margin-bottom:13px;border-bottom:1px solid #9f956344}
+.panel-title{font-size:11px;letter-spacing:.19em;color:#e9d0a3}
+.lamp{font-size:9px}.lamp:before{background:#d89e50}
+.scene-row{gap:9px;margin-bottom:15px}
+.push{min-height:69px;border-radius:3px;border:1px solid #a7a697;color:#302c22;background:linear-gradient(160deg,#d1cbbc 0%,#aaa99b 45%,#82897e 100%);padding:9px 10px;box-shadow:0 5px 0 #4b483c,0 7px 10px #0007,inset 0 1px #fff8}
+.push b{font-size:13px}.push small{font-size:10px;color:#45483d;margin-top:6px}
+.push:after{top:7px;right:7px;background:#62675c}
+.push:active,.push[aria-pressed=true]{transform:translateY(3px);color:#f2dec0;background:linear-gradient(180deg,#626954,#4c594a);box-shadow:0 2px 0 #4b483c,inset 0 2px 7px #0007}
+.push[aria-pressed=true] small{color:#e1cdae}
+.control b{font-size:15px;font-weight:600}.control p{font-size:11px}
+.number{font-family:Georgia,serif;color:#e1aa66;font-size:24px}
+input[type=range]{accent-color:#d3a06a;height:23px}
+.mini{background:#161e1b;border:1px solid #696e5e;border-radius:4px;min-height:98px;padding:12px}
+.mini h3{color:#d8bc8a}.mini p{color:#a5aea2}
+.chip{border-radius:3px;color:#302c22;border:1px solid #c0b6a1;background:linear-gradient(145deg,#d8d1bd,#9fa296);box-shadow:0 2px 0 #515044;min-height:36px;font-size:11px}
+.chip[aria-pressed=true]{background:linear-gradient(#ecc48b,#c58c53)}
+.atlas{border-radius:4px;background:linear-gradient(90deg,#181f1c,#363e31);border:1px solid #93784b;margin-top:15px}
+.atlas .micro{color:#e8bc77}.atlas h3{font-family:Georgia,serif;font-weight:400;font-size:17px}
+.atlas button,.action{border-radius:3px;background:linear-gradient(#ddd6bf,#ac9c81);color:#342a21;box-shadow:0 3px 0 #635441;min-height:40px}
+.door-monitor{display:grid;grid-template-columns:165px minmax(0,1fr) 140px;align-items:stretch;gap:10px;border:4px solid #99764a;border-radius:4px;margin:0 0 3px;padding:8px;background:linear-gradient(180deg,#363b35,#171e1b);box-shadow:inset 0 0 0 2px #171c18,0 5px 13px #0009}
+.door-top,.door-bottom{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:10px 8px;font-size:10px;letter-spacing:.15em}
+.door-top{border-right:1px solid #a58c665b}.door-top em{display:block;margin-top:8px}.door-bottom{border-left:1px solid #a58c665b;align-items:stretch}
+.door-bottom .chip{width:100%}
+.door-glass{height:112px;min-width:0;border:2px solid #687568;background:radial-gradient(ellipse at 50% 45%,#32463b 0%,#1b2926 75%),repeating-linear-gradient(0deg,transparent 0 3px,#0004 3px 4px);box-shadow:inset 0 0 30px #0009}
+.door-center strong{font-family:Georgia,'Times New Roman',serif;color:#e3c998;font-size:19px;letter-spacing:.1em}
+.door-center small{font-size:11px}
+.door-glass.is-ringing{border-color:#edb464;box-shadow:inset 0 0 35px #b58b4529,0 0 9px #b58547aa}
+.illustration{height:115px;border-radius:3px}
+.status-line{padding:8px 0}
+.footer{background:linear-gradient(#262b26,#181c18);border-top:2px solid #7b6546;padding:10px 22px;font-size:10px}
+.footer strong{color:#e4b36e}
+.overlay .dialog{border-radius:6px;background:linear-gradient(145deg,#4d4739,#202923)}
+@media(max-width:1000px){.topbar{padding:10px 13px}.content{padding:12px}.grid{grid-template-columns:1fr}.panel{padding:13px}.scene-row{margin-bottom:10px}.door-monitor{grid-template-columns:135px minmax(0,1fr) 135px}.door-top,.door-bottom{padding:5px}.door-glass{height:96px}}
+@media(max-width:700px){body{padding:5px}.shell{min-height:calc(100dvh - 10px);border-width:5px}.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand clock" "nav nav";padding:8px 10px;gap:6px}.brand{grid-area:brand;min-width:0;width:auto}.brand strong{font-size:20px}.clock{grid-area:clock;min-width:65px;display:flex}.clock-face{height:43px;width:43px}.clock strong{font-size:13px}.clock small{display:none}.nav{grid-area:nav;justify-content:stretch;width:100%;padding:3px}.nav button{min-width:0;flex:1;padding:9px 7px}.content{padding:10px;gap:9px}.hero h2{font-size:25px}.hero p{font-size:11px}.mode-mark strong{font-size:10px}.mode-mark small{font-size:9px}.door-monitor{grid-template-columns:1fr;gap:4px;padding:6px}.door-top,.door-bottom{flex-direction:row;align-items:center;justify-content:space-between;border:0;padding:4px}.door-top em{display:inline;margin:0}.door-glass{height:86px}.door-center strong{font-size:15px}.door-bottom .chip{width:auto}.scene-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.push{padding:7px;min-height:66px}.push b{font-size:11px}.push small{font-size:9px}.mini-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.footer{padding:8px;letter-spacing:0}.footer .demo-label{font-size:9px}}
+@media(max-width:390px){.scene-row{grid-template-columns:1fr}.mini-grid{grid-template-columns:1fr}.hero{display:block}.mode-mark{display:none}}
 </style>
 </head>
 <body>
@@ -95,6 +156,11 @@ input[type=range]{width:100%;height:26px;accent-color:#d8ac6f;cursor:pointer}
   <div><span class="micro">01 / THE LIVING QUARTERS</span><h2>Make yourself at home.</h2><p>Warm lights, a good movie, and a little room to breathe.</p></div>
   <div class="mode-mark"><strong id="scene-status">LOUNGE</strong><small>ACTIVE SCENE · DEMO</small></div>
  </div>
+<div class="door-monitor" aria-label="Front door monitor. No camera is connected.">
+    <div class="door-top"><span>FRONT DOOR <em>/ CH 01</em></span><span id="door-monitor-status" role="status">CAMERA OFFLINE</span></div>
+    <div class="door-glass" id="door-glass"><div class="door-center"><strong id="door-monitor-title">NO VIDEO SIGNAL</strong><small id="door-monitor-copy">Ready for doorbell integration</small></div></div>
+    <div class="door-bottom"><span>ENTRY MONITOR • DEMO</span><button class="chip" id="doorbell-indoor" type="button">TEST RING</button></div>
+   </div>
  <div class="grid">
   <div class="panel">
    <div class="panel-head"><h3 class="panel-title">Mood presets</h3><span class="lamp">READY</span></div>
@@ -112,11 +178,6 @@ input[type=range]{width:100%;height:26px;accent-color:#d8ac6f;cursor:pointer}
   </div>
   <div class="panel">
    <div class="panel-head"><h3 class="panel-title">Environment</h3><span class="lamp">LOCAL DEMO</span></div>
-   <div class="door-monitor" aria-label="Front door monitor. No camera is connected.">
-    <div class="door-top"><span>FRONT DOOR <em>/ CH 01</em></span><span id="door-monitor-status" role="status">CAMERA OFFLINE</span></div>
-    <div class="door-glass" id="door-glass"><div class="door-center"><strong id="door-monitor-title">NO VIDEO SIGNAL</strong><small id="door-monitor-copy">Ready for doorbell integration</small></div></div>
-    <div class="door-bottom"><span>ENTRY MONITOR • DEMO</span><button class="chip" id="doorbell-indoor" type="button">TEST RING</button></div>
-   </div>
    <div class="mini-grid">
     <div class="mini"><div><h3>LEVOIT AIR</h3><p id="purifier-label">Purifier off</p></div><button class="chip" id="purifier" aria-pressed="false">POWER</button></div>
     <div class="mini"><div><h3>FAN SPEED</h3><p>Simulated setting</p></div><div class="chip-row" role="group" aria-label="Fan speed"><button class="chip" data-fan="1" aria-pressed="true">1</button><button class="chip" data-fan="2" aria-pressed="false">2</button><button class="chip" data-fan="3" aria-pressed="false">3</button></div></div>
