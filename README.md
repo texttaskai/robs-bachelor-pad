@@ -1,6 +1,12 @@
 # Rob's Bachelor Pad — Shady Lake
 
-## GE Stereo Edition 0.3
+## GE Stereo Edition 0.4 (Date Night candidate)
+
+The 0.4 candidate adds a **fourth mechanically interlocked interior punch key: Date Night**. Pressing it sets the simulated living-room LED level to 32%, updates the scene dial/status, and releases whichever previous key was selected. It remains selected after refresh in that browser. No real lights, music, cameras, speakers, or connected services are activated.
+
+**Approved baseline remains 0.3:** the immutable `archive/approved-ge-stereo-0.3` branch and stable `release/ge-stereo-0.3` branch are preserved; only the development build moves forward until the candidate is tested.
+
+## GE Stereo Edition 0.3 (approved baseline)
 
 **Status: approved prototype, simulation only.** The interface recreates the feel of an aged walnut GE hi-fi: yellowed ivory interlocked push keys, rotary LED dials, a vintage analog clock with digital time beneath, and a front-door display in the old radio-dial position.
 
@@ -33,7 +39,7 @@ The laptop is the planned local server; the tablet is a touch interface. State i
 ### Controls to check
 
 1. Switch between Interior and Exterior. Touchscreen swipe left/right is available away from the rotary knobs and other controls.
-2. Press Lake Morning, Afternoon Lounge, then Movie Night: only one large punch key in the bank is depressed at once.
+2. Press Lake Morning, Afternoon Lounge, Movie Night, then Date Night: only one large punch key in the bank is depressed at once.
 3. Turn the circular LED dial; for accessibility, focus it and use arrow keys, Home, or End.
 4. Toggle simulated purifier power and fan speed; check exterior presets and pathway lights.
 5. On Interior, press **TEST RING**: the embedded front-door display shows a demo ring, then resets after nine seconds. No video feed is present.
