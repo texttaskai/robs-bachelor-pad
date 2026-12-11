@@ -1,0 +1,156 @@
+// Dependency-free release checks. Run: node --test test.mjs
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { spawn } from 'node:child_process';
+import vm from 'node:vm';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const html = readFileSync(join(root, 'index.html'), 'utf8');
+const scriptMatch = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+const script = scriptMatch[0]?.[1] || '';
+
+function dashboard(sharedStorage = new Map()) {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  const elements = new Map();
+  const timers = [];
+  const document = { activeElement: { tagName: 'BODY' }, handlers: {} };
+  function make(id, dataset = {}, label = '') {
+    const listeners = {};
+    const attributes = {};
+    const classes = new Set();
+    return {
+      id, dataset, label, listeners, attributes, style: { setProperty(name, value) { this[name] = value; } },
+      textContent: '', value: '', hidden: id === 'exterior' || id === 'overlay',
+      classList: { add: n => classes.add(n), remove: n => classes.delete(n), contains: n => classes.has(n) },
+      addEventListener(event, fn) { (listeners[event] ??= []).push(fn); },
+      dispatch(event, payload = {}) { for (const fn of listeners[event] || []) fn(payload); },
+      setAttribute(name, value) { attributes[name] = String(value); },
+      getAttribute(name) { return attributes[name]; },
+      querySelector() { return { textContent: label }; },
+      focus() { document.activeElement = this; },
+      getBoundingClientRect() { return { left: 0, top: 0, width: 80, height: 80 }; },
+      setPointerCapture(pointerId) { this.capture = pointerId; },
+      hasPointerCapture(pointerId) { return this.capture === pointerId; },
+      releasePointerCapture() { this.capture = undefined; }
+    };
+  }
+  for (const id of ids) elements.set(id, make(id));
+  const groups = {
+    '[data-scene]': ['morning', 'lounge', 'movie'].map(x => make('scene-' + x, { scene: x }, x)),
+    '[data-outscene]': ['sunset', 'porch', 'off'].map(x => make('outscene-' + x, { outscene: x }, x)),
+    '[data-fan]': [1, 2, 3].map(x => make('fan-' + x, { fan: String(x) })),
+    '[data-rotary]': [elements.get('interior-dial'), elements.get('exterior-dial')]
+  };
+  groups['[data-rotary]'][0].dataset.rotary = 'inside';
+  groups['[data-rotary]'][1].dataset.rotary = 'outside';
+  document.getElementById = id => elements.get(id) || null;
+  document.querySelectorAll = selector => groups[selector] || [];
+  document.addEventListener = (event, fn) => { (document.handlers[event] ??= []).push(fn); };
+  const localStorage = {
+    getItem: key => sharedStorage.get(key) ?? null,
+    setItem: (key, value) => sharedStorage.set(key, String(value))
+  };
+  vm.runInNewContext(script, {
+    document, localStorage, Date,
+    setTimeout: fn => { timers.push(fn); return timers.length; },
+    clearTimeout: n => { if (timers[n - 1]) timers[n - 1] = null; },
+    setInterval: () => 1
+  }, { timeout: 1500 });
+  return { elements, groups, timers, sharedStorage, document };
+}
+
+test('approved faceplate structure and a single valid inline script', () => {
+  assert.equal(scriptMatch.length, 1);
+  new vm.Script(script);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length, 'unique element IDs');
+  for (const expected of ['interior', 'exterior', 'doorbell-indoor', 'door-glass', 'hand-hour', 'hand-minute', 'interior-dial', 'exterior-dial']) {
+    assert.ok(ids.includes(expected), 'missing ' + expected);
+  }
+  assert.match(html, /GE STEREO EDITION 0\.3/);
+  assert.match(html, /SIMULATION ONLY/);
+  assert.doesNotMatch(html, /<script[^>]+src=/);
+});
+
+test('mechanically interlocked interior and exterior scene keys', () => {
+  const d = dashboard();
+  const press = (selector, value) => d.groups[selector].find(x => Object.values(x.dataset).includes(value)).dispatch('click');
+  const selected = selector => d.groups[selector].filter(x => x.getAttribute('aria-pressed') === 'true');
+  assert.equal(selected('[data-scene]').length, 1);
+  press('[data-scene]', 'movie');
+  assert.equal(selected('[data-scene]').length, 1);
+  assert.equal(selected('[data-scene]')[0].dataset.scene, 'movie');
+  assert.equal(d.elements.get('interior-value').textContent, '16%');
+  press('[data-scene]', 'morning');
+  assert.equal(selected('[data-scene]')[0].dataset.scene, 'morning');
+  assert.equal(d.elements.get('interior-value').textContent, '90%');
+  press('[data-outscene]', 'off');
+  assert.equal(selected('[data-outscene]').length, 1);
+  assert.equal(selected('[data-outscene]')[0].dataset.outscene, 'off');
+  assert.equal(d.elements.get('exterior-value').textContent, '0%');
+});
+
+test('rotary knobs update values, preserve state and isolate arrow keys', () => {
+  const store = new Map();
+  const d = dashboard(store);
+  const dial = d.elements.get('interior-dial');
+  let prevented = false, stopped = false;
+  dial.dispatch('keydown', { key: 'ArrowRight', shiftKey: false,
+    preventDefault() { prevented = true; }, stopPropagation() { stopped = true; } });
+  assert.equal(d.elements.get('interior-value').textContent, '70%');
+  assert.equal(dial.getAttribute('aria-valuenow'), '70');
+  assert.ok(prevented && stopped);
+  dial.dispatch('keydown', { key: 'End', shiftKey: false, preventDefault() {}, stopPropagation() {} });
+  assert.equal(d.elements.get('interior-value').textContent, '100%');
+  const reload = dashboard(store);
+  assert.equal(reload.elements.get('interior-value').textContent, '100%');
+});
+
+test('interior doorbell rings and returns to offline after timer', () => {
+  const d = dashboard();
+  d.elements.get('doorbell-indoor').dispatch('click');
+  assert.equal(d.elements.get('door-monitor-status').textContent, 'RINGING · DEMO');
+  assert.equal(d.elements.get('door-monitor-title').textContent, 'VISITOR AT DOOR');
+  assert.equal(d.elements.get('door-glass').classList.contains('is-ringing'), true);
+  for (const timer of d.timers) if (timer) timer();
+  assert.equal(d.elements.get('door-monitor-status').textContent, 'CAMERA OFFLINE');
+  assert.equal(d.elements.get('door-glass').classList.contains('is-ringing'), false);
+});
+
+test('local server serves only approved page with locked-down headers', async () => {
+  const child = spawn(process.execPath, ['server.mjs'], {
+    cwd: root, env: { ...process.env, HOST: '127.0.0.1', PORT: '0' },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  try {
+    const port = await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('server start timeout: ' + stderr)), 10000);
+      let output = '';
+      child.stdout.on('data', chunk => {
+        output += chunk;
+        const match = output.match(/http:\/\/127\.0\.0\.1:(\d+)/);
+        if (match) { clearTimeout(timeout); resolve(Number(match[1])); }
+      });
+      child.on('error', err => { clearTimeout(timeout); reject(err); });
+      child.on('exit', code => { clearTimeout(timeout); reject(new Error('server exited ' + code + ': ' + stderr)); });
+    });
+    const base = 'http://127.0.0.1:' + port;
+    const response = await fetch(base + '/');
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /SHADY/);
+    assert.match(response.headers.get('content-security-policy'), /script-src 'sha256-[^']+'/);
+    assert.match(response.headers.get('content-security-policy'), /connect-src 'none'/);
+    assert.equal(response.headers.get('x-frame-options'), 'DENY');
+    assert.equal(response.headers.get('cache-control'), 'no-store, max-age=0');
+    assert.equal((await fetch(base + '/', { method: 'HEAD' })).status, 200);
+    assert.equal((await fetch(base + '/secrets')).status, 404);
+    assert.equal((await fetch(base + '/', { method: 'POST' })).status, 405);
+  } finally {
+    child.kill('SIGTERM');
+  }
+});
