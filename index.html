@@ -18,7 +18,14 @@ button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus
 .nav{display:flex;gap:7px;border:1px solid #727b6e;padding:5px;border-radius:12px;background:#1c2923}
 .nav button{min-width:130px;padding:11px 22px;border:0;color:#c9ccb9;border-radius:8px;background:transparent;letter-spacing:.10em;font-size:13px;font-weight:bold}
 .nav button[aria-selected=true]{color:#241e16;background:linear-gradient(180deg,#e6be84,#b98449);box-shadow:0 2px 5px #0006,inset 0 1px #fff7}
-.clock{text-align:right;font-variant-numeric:tabular-nums}.clock strong{display:block;font-size:26px;letter-spacing:.04em}.clock small{font-size:10px;letter-spacing:.14em;color:var(--muted)}
+.clock{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:87px;font-variant-numeric:tabular-nums}
+.clock-face{width:64px;height:64px;border-radius:50%;position:relative;flex:none;border:3px solid #bb9b71;box-shadow:0 0 0 2px #2a2925,0 2px 7px #0008,inset 0 0 0 2px #bca57e66;background:radial-gradient(circle,#3a4037 0 60%,transparent 61%),repeating-conic-gradient(from 0deg,#d4b584 0deg 2deg,transparent 2deg 30deg),linear-gradient(150deg,#75513a,#31372f)}
+.clock-face:before{content:"";position:absolute;inset:8px;border-radius:50%;border:1px solid #c9aa7452}
+.clock-hand{position:absolute;left:50%;bottom:50%;display:block;transform-origin:50% 100%;border-radius:5px;background:#e8d9bd;box-shadow:0 1px 3px #0008}
+.clock-hand.hour{height:22%;width:4px}.clock-hand.minute{height:33%;width:2px;background:var(--amber)}
+.clock-hub{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:var(--amber);border:1px solid #3b3528;transform:translate(-50%,-50%)}
+.clock strong{display:block;font-size:17px;letter-spacing:.13em;color:#f2debf;line-height:1.1}
+.clock small{display:block;font-size:9px;letter-spacing:.11em;color:var(--muted)}
 .content{flex:1;display:flex;flex-direction:column;padding:18px 24px 10px;gap:18px}.screen{width:100%}
 .screen[hidden]{display:none}.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:17px}
 .hero h2{font-size:clamp(23px,3vw,43px);font-weight:400;margin:5px 0 3px;letter-spacing:-.035em}
@@ -47,6 +54,16 @@ input[type=range]{width:100%;height:26px;accent-color:#d8ac6f;cursor:pointer}
 .atlas h3{font-size:15px;margin:3px 0}.atlas p{font-size:11px;color:#b5bba8;margin:0}
 .atlas button,.action{border:1px solid #d3ae79;background:linear-gradient(180deg,#efc78d,#c38a51);color:#2c2d21;border-radius:8px;min-height:43px;padding:10px 15px;letter-spacing:.02em;font-size:13px;font-weight:bold;box-shadow:0 3px 0 #674e32}
 .atlas button:active,.action:active{transform:translateY(2px);box-shadow:0 1px 0 #674e32}
+.door-monitor{border:2px solid #b29b7c;border-radius:9px;background:#181e1b;padding:7px;box-shadow:inset 0 0 0 2px #101610,0 5px 13px #0005;margin-bottom:14px}
+.door-top,.door-bottom{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:4px 6px;color:#d8c5a4;font-size:10px;letter-spacing:.11em}
+.door-top em{font-style:normal;color:var(--amber)}
+#door-monitor-status{color:#c4c3af;white-space:nowrap}
+.door-glass{position:relative;height:120px;display:grid;place-items:center;overflow:hidden;border:1px solid #566057;background:linear-gradient(0deg,#101b1caa,#101b1caa),repeating-linear-gradient(0deg,#3e554c 0 1px,#132222 1px 5px);box-shadow:inset 0 0 25px #000a}
+.door-glass:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 15%,#91a58b11 45%,transparent 75%)}
+.door-center{text-align:center;z-index:1;padding:12px}.door-center strong{display:block;color:#d6cba9;font-size:14px;letter-spacing:.14em}.door-center small{display:block;color:#9fae9f;font-size:11px;margin-top:8px}
+.door-glass.is-ringing{border-color:var(--amber);box-shadow:inset 0 0 24px #b77b4570}
+.door-glass.is-ringing .door-center strong,#door-glass.is-ringing .door-center strong{color:var(--amber)}
+.door-bottom .chip{min-height:35px;padding:6px 12px;white-space:nowrap;font-size:11px}
 .illustration{position:relative;height:175px;border:1px solid #75817380;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 79% 24%,#e8aa6b 0 14px,transparent 16px),linear-gradient(160deg,#607266 0%,#a9785c 48%,#363f39 50%,#202d28 100%);margin-bottom:14px}
 .illustration:before{content:"";position:absolute;left:-8%;bottom:0;width:85%;height:55%;background:#303b32;clip-path:polygon(0 100%,0 78%,15% 58%,30% 67%,47% 17%,62% 42%,77% 15%,100% 80%,100% 100%);opacity:.8}
 .illustration:after{content:"SHADY LAKE •  EST. WHENEVER";position:absolute;bottom:11px;left:16px;letter-spacing:.2em;font-size:9px;color:#e4d0aa}
@@ -70,7 +87,7 @@ input[type=range]{width:100%;height:26px;accent-color:#d8ac6f;cursor:pointer}
   <button id="tab-interior" role="tab" aria-controls="interior" aria-selected="true" tabindex="0">INTERIOR</button>
   <button id="tab-exterior" role="tab" aria-controls="exterior" aria-selected="false" tabindex="-1">EXTERIOR</button>
  </nav>
- <div class="clock"><strong id="clock">--:--</strong><small id="today">LOCAL TIME</small></div>
+ <div class="clock"><div class="clock-face" role="img" aria-label="Mid-century analog clock showing local time"><i id="hand-hour" class="clock-hand hour"></i><i id="hand-minute" class="clock-hand minute"></i><i class="clock-hub"></i></div><strong id="clock">--:--</strong><small id="today">LOCAL TIME</small></div>
 </header>
 <div class="content" id="swipe-area">
 <section class="screen" id="interior" role="tabpanel" aria-labelledby="tab-interior">
@@ -95,7 +112,11 @@ input[type=range]{width:100%;height:26px;accent-color:#d8ac6f;cursor:pointer}
   </div>
   <div class="panel">
    <div class="panel-head"><h3 class="panel-title">Environment</h3><span class="lamp">LOCAL DEMO</span></div>
-   <div class="illustration" aria-hidden="true"></div>
+   <div class="door-monitor" aria-label="Front door monitor. No camera is connected.">
+    <div class="door-top"><span>FRONT DOOR <em>/ CH 01</em></span><span id="door-monitor-status" role="status">CAMERA OFFLINE</span></div>
+    <div class="door-glass" id="door-glass"><div class="door-center"><strong id="door-monitor-title">NO VIDEO SIGNAL</strong><small id="door-monitor-copy">Ready for doorbell integration</small></div></div>
+    <div class="door-bottom"><span>ENTRY MONITOR • DEMO</span><button class="chip" id="doorbell-indoor" type="button">TEST RING</button></div>
+   </div>
    <div class="mini-grid">
     <div class="mini"><div><h3>LEVOIT AIR</h3><p id="purifier-label">Purifier off</p></div><button class="chip" id="purifier" aria-pressed="false">POWER</button></div>
     <div class="mini"><div><h3>FAN SPEED</h3><p>Simulated setting</p></div><div class="chip-row" role="group" aria-label="Fan speed"><button class="chip" data-fan="1" aria-pressed="true">1</button><button class="chip" data-fan="2" aria-pressed="false">2</button><button class="chip" data-fan="3" aria-pressed="false">3</button></div></div>
@@ -167,14 +188,18 @@ var overlay=document.getElementById('overlay'),lastFocus=null;
 function message(kicker,title,copy){lastFocus=document.activeElement;document.getElementById('dialog-kicker').textContent=kicker;document.getElementById('dialog-title').textContent=title;document.getElementById('dialog-copy').textContent=copy;overlay.hidden=false;document.getElementById('dismiss').focus();}
 function dismiss(){overlay.hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
 document.getElementById('arrival').addEventListener('click',function(){message('ATLAS / ARRIVAL DEMO','Welcome back to Shady Lake.','Your favorite seat is waiting. The Donald may have other plans. This is a scripted greeting; no AI or Bluetooth output is connected yet.');note('Arrival event simulated.');});
-document.getElementById('doorbell').addEventListener('click',function(){message('DOORBELL / DEMO','Ding dong.','Someone is at the front door. This is a test notification only; no real doorbell or camera is connected.');note('Doorbell event simulated.');});
+var ringTimeout;
+function resetDoorMonitor(){var glass=document.getElementById('door-glass');glass.classList.remove('is-ringing');document.getElementById('door-monitor-status').textContent='CAMERA OFFLINE';document.getElementById('door-monitor-title').textContent='NO VIDEO SIGNAL';document.getElementById('door-monitor-copy').textContent='Ready for doorbell integration';}
+function simulateDoorbell(showDialog){clearTimeout(ringTimeout);document.getElementById('door-glass').classList.add('is-ringing');document.getElementById('door-monitor-status').textContent='RINGING · DEMO';document.getElementById('door-monitor-title').textContent='VISITOR AT DOOR';document.getElementById('door-monitor-copy').textContent='Simulated ring · No live camera feed';note('Doorbell ring simulated. No camera connected.');if(showDialog)message('DOORBELL / DEMO','Ding dong.','Someone is at the front door. This is a test notification only; no real doorbell or camera is connected.');ringTimeout=setTimeout(resetDoorMonitor,9000);}
+document.getElementById('doorbell').addEventListener('click',function(){simulateDoorbell(true);});
+document.getElementById('doorbell-indoor').addEventListener('click',function(){simulateDoorbell(false);});
 document.getElementById('dismiss').addEventListener('click',dismiss);
 overlay.addEventListener('click',function(e){if(e.target===overlay)dismiss();});
 document.addEventListener('keydown',function(e){if(!overlay.hidden){if(e.key==='Escape')dismiss();else if(e.key==='Tab'){e.preventDefault();document.getElementById('dismiss').focus();}return;}if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var page=e.key==='ArrowRight'?'exterior':'interior';selectPage(page);document.getElementById('tab-'+page).focus();}});
 var touchX=0,touchY=0;var area=document.getElementById('swipe-area');
 area.addEventListener('touchstart',function(e){if(e.touches.length===1){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;}},{passive:true});
 area.addEventListener('touchend',function(e){if(!e.changedTouches.length||!touchX)return;var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;touchX=0;if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.4)selectPage(dx<0?'exterior':'interior');},{passive:true});
-function clock(){var now=new Date();document.getElementById('clock').textContent=now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});document.getElementById('today').textContent=now.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase();}
+function clock(){var now=new Date(),h=now.getHours()%12,m=now.getMinutes(),s=now.getSeconds();document.getElementById('clock').textContent=now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});document.getElementById('today').textContent=now.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase();document.getElementById('hand-hour').style.transform='translateX(-50%) rotate('+((h+m/60)*30)+'deg)';document.getElementById('hand-minute').style.transform='translateX(-50%) rotate('+((m+s/60)*6)+'deg)';}
 render();clock();setInterval(clock,30000);
 })();
 </script>
