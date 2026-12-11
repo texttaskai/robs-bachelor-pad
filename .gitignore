@@ -1,0 +1,14 @@
+# Never commit local secrets or home-specific config
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+
+# Generated files
+node_modules/
+coverage/
+.DS_Store
+Thumbs.db
+*.log
