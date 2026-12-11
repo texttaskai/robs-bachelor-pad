@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#242c28">
+<title>Rob's Bachelor Pad · Shady Lake</title>
+<style>
+:root{--ink:#242c28;--panel:#313d36;--panel2:#3e4b40;--cream:#f1e7d0;--muted:#b4baa8;--amber:#e4b06b;--orange:#b76543;--line:#667065;--deep:#161f1b;--ok:#a0be91;font-family:Trebuchet MS,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#171c19;color:var(--cream)}
+body{background:radial-gradient(ellipse at top right,#445144 0%,#232d27 48%,#151c18 100%);min-height:100dvh;padding:13px}
+button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #eed39a;outline-offset:3px}
+.shell{max-width:1360px;min-height:calc(100dvh - 26px);margin:auto;background:linear-gradient(120deg,#324038,#26312c);border:1px solid #778174;border-radius:18px;box-shadow:0 16px 60px #0008,inset 0 2px 0 #83907a50;overflow:hidden;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 26px;gap:15px;background:linear-gradient(90deg,#28352e,#303b33);border-bottom:1px solid #79817150}
+.brand small,.micro{display:block;letter-spacing:.21em;font-size:10px;font-weight:bold;color:var(--amber)}
+.brand strong{display:block;font-weight:700;font-size:clamp(20px,2.4vw,31px);letter-spacing:.085em;line-height:1.2}
+.brand em{font-style:normal;color:var(--amber)}
+.nav{display:flex;gap:7px;border:1px solid #727b6e;padding:5px;border-radius:12px;background:#1c2923}
+.nav button{min-width:130px;padding:11px 22px;border:0;color:#c9ccb9;border-radius:8px;background:transparent;letter-spacing:.10em;font-size:13px;font-weight:bold}
+.nav button[aria-selected=true]{color:#241e16;background:linear-gradient(180deg,#e6be84,#b98449);box-shadow:0 2px 5px #0006,inset 0 1px #fff7}
+.clock{text-align:right;font-variant-numeric:tabular-nums}.clock strong{display:block;font-size:26px;letter-spacing:.04em}.clock small{font-size:10px;letter-spacing:.14em;color:var(--muted)}
+.content{flex:1;display:flex;flex-direction:column;padding:18px 24px 10px;gap:18px}.screen{width:100%}
+.screen[hidden]{display:none}.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:17px}
+.hero h2{font-size:clamp(23px,3vw,43px);font-weight:400;margin:5px 0 3px;letter-spacing:-.035em}
+.hero p{margin:0;color:#c0c5b7;font-size:13px}
+.mode-mark{border-left:2px solid var(--amber);padding-left:13px;text-align:right}.mode-mark strong{font-size:16px;display:block}.mode-mark small{font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(290px,.95fr);gap:17px}
+.panel{background:linear-gradient(145deg,#36443a,#2e3a33);border:1px solid #76817270;border-radius:14px;box-shadow:inset 0 1px 0 #c4cbaf19,0 6px 17px #0002;padding:18px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px;gap:8px}
+.panel-title{margin:0;letter-spacing:.15em;text-transform:uppercase;font-size:12px;color:#f3e5ca}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.12em;color:#c7c6a9}.lamp:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px #eeb7689b}
+.scene-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:19px}
+.push{position:relative;min-height:83px;border:1px solid #818674;color:#ebdfc7;background:linear-gradient(180deg,#516054,#34423a);border-radius:10px;padding:12px;text-align:left;box-shadow:0 5px 0 #1b241f,0 8px 9px #0004,inset 0 1px #f3f1cf20;transition:transform .12s,box-shadow .12s}
+.push:active,.push[aria-pressed=true]{transform:translateY(3px);box-shadow:0 2px 0 #1b241f,inset 0 2px 7px #0005;background:linear-gradient(180deg,#3f503f,#485c48)}
+.push b{display:block;font-size:15px;letter-spacing:.02em}.push small{display:block;margin-top:7px;font-size:11px;color:#c5c7af}
+.push:after{content:"";position:absolute;top:13px;right:13px;height:7px;width:7px;background:#819180;border-radius:100%;box-shadow:0 1px 3px #0009}
+.push[aria-pressed=true]:after{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.control{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.control b{font-size:16px}.control p{margin:4px 0 0;color:#bdc5b3;font-size:12px}
+.number{min-width:75px;text-align:right;font-variant-numeric:tabular-nums;color:var(--amber);font-size:25px;font-weight:bold}
+input[type=range]{width:100%;height:26px;accent-color:#d8ac6f;cursor:pointer}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mini{background:#25352c;border:1px solid #73816b55;border-radius:10px;padding:14px;min-height:115px;display:flex;flex-direction:column;justify-content:space-between}
+.mini h3{margin:0;font-size:12px;letter-spacing:.09em;color:#e8dfc7}.mini p{margin:5px 0 0;font-size:12px;color:#adb8a8}
+.chip{border:1px solid #aeb1946e;background:#57634d;color:#fff0d4;padding:9px 12px;border-radius:8px;font-size:13px;font-weight:bold;min-height:39px}
+.chip[aria-pressed=true]{background:var(--amber);color:#2d291c}
+.chip-row{display:flex;gap:7px;flex-wrap:wrap}.chip-row .chip{min-width:48px}
+.atlas{margin-top:14px;background:linear-gradient(110deg,#26342f,#3c4538);border:1px solid #bca07180;border-radius:12px;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.atlas h3{font-size:15px;margin:3px 0}.atlas p{font-size:11px;color:#b5bba8;margin:0}
+.atlas button,.action{border:1px solid #d3ae79;background:linear-gradient(180deg,#efc78d,#c38a51);color:#2c2d21;border-radius:8px;min-height:43px;padding:10px 15px;letter-spacing:.02em;font-size:13px;font-weight:bold;box-shadow:0 3px 0 #674e32}
+.atlas button:active,.action:active{transform:translateY(2px);box-shadow:0 1px 0 #674e32}
+.illustration{position:relative;height:175px;border:1px solid #75817380;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 79% 24%,#e8aa6b 0 14px,transparent 16px),linear-gradient(160deg,#607266 0%,#a9785c 48%,#363f39 50%,#202d28 100%);margin-bottom:14px}
+.illustration:before{content:"";position:absolute;left:-8%;bottom:0;width:85%;height:55%;background:#303b32;clip-path:polygon(0 100%,0 78%,15% 58%,30% 67%,47% 17%,62% 42%,77% 15%,100% 80%,100% 100%);opacity:.8}
+.illustration:after{content:"SHADY LAKE •  EST. WHENEVER";position:absolute;bottom:11px;left:16px;letter-spacing:.2em;font-size:9px;color:#e4d0aa}
+.status-line{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #ffffff18}
+.status-line:last-child{border:0}.status-line span{color:#c5ccbd;font-size:13px}.status-line strong{font-size:13px;color:#f0cf9c}
+.footer{margin-top:auto;padding:11px 25px 13px;border-top:1px solid #88927e35;display:flex;justify-content:space-between;gap:12px;align-items:center;color:#bfc4b2;font-size:11px;letter-spacing:.03em}
+.footer strong{color:#e3b879}.demo-label{font-size:10px;letter-spacing:.12em;color:#dec493}
+.overlay{position:fixed;inset:0;z-index:20;background:#101812b5;display:grid;place-items:center;padding:24px}
+.overlay[hidden]{display:none}.dialog{max-width:430px;width:100%;border:1px solid #d7b67a;background:linear-gradient(145deg,#39473a,#222f28);border-radius:18px;padding:25px;box-shadow:0 20px 80px #0009}
+.dialog h2{font-size:30px;font-weight:400;margin:8px 0}.dialog p{color:#d1d1bc;line-height:1.5}.dialog .action{margin-top:10px}
+@media(max-width:920px){.topbar{padding:12px 14px}.content{padding:15px}.grid{grid-template-columns:1fr}.hero h2{font-size:29px}.clock strong{font-size:19px}.nav button{min-width:95px;padding:10px}.scene-row{grid-template-columns:repeat(3,1fr)}.footer{flex-wrap:wrap}}
+@media(max-width:560px){.topbar{flex-wrap:wrap}.brand{width:100%}.clock{display:none}.nav{width:100%;justify-content:center}.nav button{flex:1}.scene-row{grid-template-columns:1fr}.mini-grid{grid-template-columns:1fr 1fr}.atlas{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="topbar">
+ <div class="brand"><small>ROB'S BACHELOR PAD / FIELD EDITION</small><strong>SHADY <em>LAKE</em></strong></div>
+ <nav class="nav" role="tablist" aria-label="Dashboard pages">
+  <button id="tab-interior" role="tab" aria-controls="interior" aria-selected="true" tabindex="0">INTERIOR</button>
+  <button id="tab-exterior" role="tab" aria-controls="exterior" aria-selected="false" tabindex="-1">EXTERIOR</button>
+ </nav>
+ <div class="clock"><strong id="clock">--:--</strong><small id="today">LOCAL TIME</small></div>
+</header>
+<div class="content" id="swipe-area">
+<section class="screen" id="interior" role="tabpanel" aria-labelledby="tab-interior">
+ <div class="hero">
+  <div><span class="micro">01 / THE LIVING QUARTERS</span><h2>Make yourself at home.</h2><p>Warm lights, a good movie, and a little room to breathe.</p></div>
+  <div class="mode-mark"><strong id="scene-status">LOUNGE</strong><small>ACTIVE SCENE · DEMO</small></div>
+ </div>
+ <div class="grid">
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Mood presets</h3><span class="lamp">READY</span></div>
+   <div class="scene-row">
+    <button class="push" data-scene="morning" aria-pressed="false"><b>Lake Morning</b><small>Easy does it</small></button>
+    <button class="push" data-scene="lounge" aria-pressed="true"><b>Afternoon Lounge</b><small>Stay a while</small></button>
+    <button class="push" data-scene="movie" aria-pressed="false"><b>Movie Night</b><small>Lights down</small></button>
+   </div>
+   <div class="control"><div><b>Living room LEDs</b><p>Soft light, no harsh edges</p></div><span class="number" id="interior-value">65%</span></div>
+   <input id="interior-range" type="range" min="0" max="100" value="65" aria-label="Living room LED brightness">
+   <div class="atlas">
+    <div><span class="micro">ATLAS / WELCOME CHANNEL</span><h3>A little personality goes a long way.</h3><p>Simulated greeting · Voice connection comes later</p></div>
+    <button id="arrival">Try arrival</button>
+   </div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Environment</h3><span class="lamp">LOCAL DEMO</span></div>
+   <div class="illustration" aria-hidden="true"></div>
+   <div class="mini-grid">
+    <div class="mini"><div><h3>LEVOIT AIR</h3><p id="purifier-label">Purifier off</p></div><button class="chip" id="purifier" aria-pressed="false">POWER</button></div>
+    <div class="mini"><div><h3>FAN SPEED</h3><p>Simulated setting</p></div><div class="chip-row" role="group" aria-label="Fan speed"><button class="chip" data-fan="1" aria-pressed="true">1</button><button class="chip" data-fan="2" aria-pressed="false">2</button><button class="chip" data-fan="3" aria-pressed="false">3</button></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="screen" id="exterior" role="tabpanel" aria-labelledby="tab-exterior" hidden>
+ <div class="hero">
+  <div><span class="micro">02 / THE GREAT OUTDOORS</span><h2>Step into the evening.</h2><p>Porch lights, visitors, and that shady-lake feeling.</p></div>
+  <div class="mode-mark"><strong>THE GROUNDS</strong><small>EXTERIOR · DEMO</small></div>
+ </div>
+ <div class="grid">
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Outdoor lighting</h3><span class="lamp">READY</span></div>
+   <div class="scene-row">
+    <button class="push" data-outscene="sunset" aria-pressed="true"><b>Sunset</b><small>Golden hour</small></button>
+    <button class="push" data-outscene="porch" aria-pressed="false"><b>Porch Glow</b><small>Come on in</small></button>
+    <button class="push" data-outscene="off" aria-pressed="false"><b>Lights Out</b><small>Good night</small></button>
+   </div>
+   <div class="control"><div><b>Exterior LEDs</b><p>Porch ambiance</p></div><span class="number" id="exterior-value">55%</span></div>
+   <input id="exterior-range" type="range" min="0" max="100" value="55" aria-label="Exterior LED brightness">
+   <div class="atlas"><div><span class="micro">DOORBELL / SIMULATOR</span><h3>Someone at the door?</h3><p>No live video or camera connection</p></div><button id="doorbell">Test doorbell</button></div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">The grounds</h3><span class="lamp">DEMO STATUS</span></div>
+   <div class="illustration" aria-hidden="true"></div>
+   <div class="status-line"><span>Porch lighting</span><strong id="porch-status">55%</strong></div>
+   <div class="status-line"><span>Pathway lights</span><button class="chip" id="pathway" aria-pressed="false">OFF</button></div>
+   <div class="status-line"><span>Doorbell</span><strong>SIMULATED</strong></div>
+   <div class="status-line"><span>Security / camera</span><strong>NOT CONNECTED</strong></div>
+  </div>
+ </div>
+</section>
+</div>
+<footer class="footer">
+ <span><strong>●</strong> &nbsp; BACHELOR PAD / PROTOTYPE 0.1</span>
+ <span id="event" role="status" aria-live="polite">Ready for a little fun.</span>
+ <span class="demo-label">SIMULATION ONLY • NO LIVE DEVICE CONTROL</span>
+</footer>
+</main>
+<div id="overlay" class="overlay" hidden>
+ <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-copy">
+ <span class="micro" id="dialog-kicker">ATLAS / SYSTEM MESSAGE</span><h2 id="dialog-title">Welcome home.</h2>
+ <p id="dialog-copy">Shady Lake is ready for you.</p>
+ <button id="dismiss" class="action">Sounds good</button>
+ </div>
+</div>
+<script>
+(function(){
+'use strict';
+var keys={scene:'lounge',inside:65,outside:55,purifier:false,fan:1,pathway:false,outscene:'sunset'};
+var state=Object.assign({},keys);
+try{var loaded=JSON.parse(localStorage.getItem('bachelor-pad-demo-v1')||'{}');if(loaded&&typeof loaded==='object')for(var key of Object.keys(keys)){if(typeof loaded[key]===typeof keys[key])state[key]=loaded[key];}}catch(_){}
+function save(){try{localStorage.setItem('bachelor-pad-demo-v1',JSON.stringify(state));}catch(_){}}
+function note(message){document.getElementById('event').textContent=message;}
+function selectPage(page){for(var name of ['interior','exterior']){var active=name===page;document.getElementById(name).hidden=!active;var btn=document.getElementById('tab-'+name);btn.setAttribute('aria-selected',String(active));btn.tabIndex=active?0:-1;}note(page==='interior'?'Interior panel ready.':'Exterior panel ready.');}
+document.getElementById('tab-interior').addEventListener('click',function(){selectPage('interior')});
+document.getElementById('tab-exterior').addEventListener('click',function(){selectPage('exterior')});
+function render(){document.getElementById('interior-range').value=state.inside;document.getElementById('exterior-range').value=state.outside;document.getElementById('interior-value').textContent=state.inside+'%';document.getElementById('exterior-value').textContent=state.outside+'%';document.getElementById('porch-status').textContent=state.outside+'%';document.getElementById('scene-status').textContent=state.scene==='morning'?'LAKE MORNING':state.scene==='movie'?'MOVIE NIGHT':'LOUNGE';document.querySelectorAll('[data-scene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.scene===state.scene))});document.querySelectorAll('[data-outscene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.outscene===state.outscene))});document.getElementById('purifier').setAttribute('aria-pressed',String(state.purifier));document.getElementById('purifier-label').textContent=state.purifier?'Purifier running · demo':'Purifier off';document.querySelectorAll('[data-fan]').forEach(function(b){b.setAttribute('aria-pressed',String(Number(b.dataset.fan)===state.fan))});document.getElementById('pathway').setAttribute('aria-pressed',String(state.pathway));document.getElementById('pathway').textContent=state.pathway?'ON':'OFF';save();}
+document.querySelectorAll('[data-scene]').forEach(function(b){b.addEventListener('click',function(){state.scene=b.dataset.scene;state.inside=state.scene==='movie'?16:state.scene==='morning'?90:65;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
+document.querySelectorAll('[data-outscene]').forEach(function(b){b.addEventListener('click',function(){state.outscene=b.dataset.outscene;state.outside=state.outscene==='off'?0:state.outscene==='porch'?85:55;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
+document.getElementById('interior-range').addEventListener('input',function(e){state.inside=Number(e.target.value);render();note('Interior brightness: '+state.inside+'% (simulation).');});
+document.getElementById('exterior-range').addEventListener('input',function(e){state.outside=Number(e.target.value);render();note('Exterior brightness: '+state.outside+'% (simulation).');});
+document.getElementById('purifier').addEventListener('click',function(){state.purifier=!state.purifier;render();note('Levoit simulated '+(state.purifier?'on':'off')+'.');});
+document.querySelectorAll('[data-fan]').forEach(function(b){b.addEventListener('click',function(){state.fan=Number(b.dataset.fan);render();note('Simulated fan speed '+state.fan+'.');});});
+document.getElementById('pathway').addEventListener('click',function(){state.pathway=!state.pathway;render();note('Pathway lights simulated '+(state.pathway?'on':'off')+'.');});
+var overlay=document.getElementById('overlay'),lastFocus=null;
+function message(kicker,title,copy){lastFocus=document.activeElement;document.getElementById('dialog-kicker').textContent=kicker;document.getElementById('dialog-title').textContent=title;document.getElementById('dialog-copy').textContent=copy;overlay.hidden=false;document.getElementById('dismiss').focus();}
+function dismiss(){overlay.hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+document.getElementById('arrival').addEventListener('click',function(){message('ATLAS / ARRIVAL DEMO','Welcome back to Shady Lake.','Your favorite seat is waiting. The Donald may have other plans. This is a scripted greeting; no AI or Bluetooth output is connected yet.');note('Arrival event simulated.');});
+document.getElementById('doorbell').addEventListener('click',function(){message('DOORBELL / DEMO','Ding dong.','Someone is at the front door. This is a test notification only; no real doorbell or camera is connected.');note('Doorbell event simulated.');});
+document.getElementById('dismiss').addEventListener('click',dismiss);
+overlay.addEventListener('click',function(e){if(e.target===overlay)dismiss();});
+document.addEventListener('keydown',function(e){if(!overlay.hidden){if(e.key==='Escape')dismiss();else if(e.key==='Tab'){e.preventDefault();document.getElementById('dismiss').focus();}return;}if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var page=e.key==='ArrowRight'?'exterior':'interior';selectPage(page);document.getElementById('tab-'+page).focus();}});
+var touchX=0,touchY=0;var area=document.getElementById('swipe-area');
+area.addEventListener('touchstart',function(e){if(e.touches.length===1){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;}},{passive:true});
+area.addEventListener('touchend',function(e){if(!e.changedTouches.length||!touchX)return;var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;touchX=0;if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.4)selectPage(dx<0?'exterior':'interior');},{passive:true});
+function clock(){var now=new Date();document.getElementById('clock').textContent=now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});document.getElementById('today').textContent=now.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase();}
+render();clock();setInterval(clock,30000);
+})();
+</script>
+</body>
+</html>
