@@ -1,36 +1,78 @@
-// Bachelor Pad 0.1: static, dependency-free, simulation-only local server.
+// Bachelor Pad 0.3 — dependency-free demo server.
+// Bound to loopback by default. No real device endpoints, AI, audio, or credentials.
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const host = process.env.HOST || '127.0.0.1';
-const port = Number(process.env.PORT || 8787);
+const port = Number(process.env.PORT ?? '8787');
+
+if (!Number.isInteger(port) || port < 0 || port > 65535) {
+  console.error('Invalid PORT; expected a whole number between 0 and 65535.');
+  process.exit(1);
+}
 
 const server = http.createServer(async (req, res) => {
-  // A single, read-only page. No actions, devices, secrets, or command execution.
-  if (req.method !== 'GET' || (req.url !== '/' && req.url !== '/index.html')) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', 'Allow': 'GET, HEAD', 'Cache-Control': 'no-store' });
+    res.end('Method not allowed');
+    return;
+  }
+
+  if (req.url !== '/' && req.url !== '/index.html') {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Not found');
     return;
   }
+
   try {
     const page = await readFile(join(root, 'index.html'));
+    const html = page.toString('utf8');
+    // Pin the only inline script to its exact bytes. A modified HTML page gets a new
+    // hash automatically; arbitrary injected scripts remain blocked by CSP.
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    if (scripts.length !== 1) throw new Error('Expected exactly one inline dashboard script');
+    const scriptHash = createHash('sha256').update(scripts[0][1], 'utf8').digest('base64');
+
+    const csp = [
+      "default-src 'none'",
+      "script-src 'sha256-" + scriptHash + "'",
+      "style-src 'unsafe-inline'",
+      "img-src 'self' data:",
+      "connect-src 'none'",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "frame-ancestors 'none'"
+    ].join('; ');
+
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Content-Length': page.byteLength,
+      'Cache-Control': 'no-store, max-age=0',
+      'Content-Security-Policy': csp,
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+      'X-DNS-Prefetch-Control': 'off'
     });
-    res.end(page);
+    res.end(req.method === 'HEAD' ? undefined : page);
   } catch (err) {
-    console.error(err);
-    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+    console.error('Dashboard load failed:', err.message);
+    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Could not load dashboard');
   }
 });
+
 server.listen(port, host, () => {
-  console.log('Rob\'s Bachelor Pad 0.1: http://' + host + ':' + port);
-  console.log('Simulation only. No real devices or AI/voice connections.');
+  const actualPort = server.address().port;
+  console.log("Bachelor Pad 0.3 — http://" + host + ':' + actualPort);
+  console.log('Local simulation only: no devices, no API keys, no real doorbell video.');
+  if (host === '0.0.0.0' || host === '::') {
+    console.log('NETWORK LISTEN ENABLED: allow access only from a trusted, private network.');
+  }
 });
