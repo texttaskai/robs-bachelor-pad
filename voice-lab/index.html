@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2d2924">
+<title>ATLAS • Shady Lake Voice Lab</title>
+<style>
+:root{--amber:#e8ba71;--ivory:#eee0bb;--ink:#30271b;--green:#a6be96;--muted:#c7baa0;font-family:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;padding:22px;display:grid;place-items:center;color:var(--ivory);
+background:repeating-linear-gradient(91deg,#3c2316 0 6px,#6d4829 8px 17px,#825632 21px 25px,#4b301f 28px 37px)}
+.receiver{width:min(900px,100%);border:12px solid #76502c;padding:12px;background:linear-gradient(145deg,#b2a27d,#6c5a42);box-shadow:0 20px 65px #150d08c4,inset 0 0 0 2px #e0b779;border-radius:11px}
+.face{background:radial-gradient(circle at 40% 0%,#465247,#222e29 66%,#1b2320);border:3px solid #171e1b;padding:clamp(19px,4vw,39px);box-shadow:inset 0 0 0 3px #8e896d,inset 0 4px 18px #0009}
+.eyebrow{font:bold 10px Arial,sans-serif;letter-spacing:.35em;color:var(--amber)}
+h1{font-size:clamp(38px,8vw,70px);font-weight:normal;letter-spacing:.14em;line-height:1;margin:15px 0 8px;text-shadow:0 2px 6px #0008}
+h1 em{font-style:normal;color:var(--amber)}.subtitle{margin:0;color:#d0c0a4;font-size:15px}
+.panel{background:#141e1b;border:2px solid #a99c7b;box-shadow:inset 0 4px 12px #000a;margin-top:27px;padding:21px;text-align:center}
+.led{height:9px;width:9px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:8px;background:#6d684f;box-shadow:inset 0 1px 2px #000}
+.led.live{background:#b3dba1;box-shadow:0 0 10px #aadd92}
+.status{font:700 12px Arial,sans-serif;letter-spacing:.12em;color:var(--amber);min-height:20px}
+#detail{font:13px/1.5 Arial,sans-serif;color:#bdc2b0;min-height:40px;max-width:510px;margin:8px auto}
+.controls{display:flex;gap:18px;margin:24px 0 10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.key{appearance:none;min-width:175px;min-height:70px;padding:13px 20px;background:linear-gradient(120deg,#b2a185,#f1dcb4 37%,#c2ad88 79%,#887457);
+border:3px solid #ac9a79;color:#332918;border-radius:2px;box-shadow:0 9px 0 #64513d,0 14px 10px #0009,inset 2px 2px #fff9e3a8;
+font:800 16px Arial,sans-serif;letter-spacing:.08em;cursor:pointer;transform:translateY(0);transition:transform .2s,box-shadow .2s}
+.key:active{transform:translateY(8px);box-shadow:0 1px 0 #64513d,inset 0 4px 9px #43331e7d}
+.key:disabled{opacity:.47;cursor:not-allowed}
+.key:focus-visible{outline:3px solid #ffd78b;outline-offset:7px}
+.keys-label{font:10px Arial,sans-serif;color:#a69b86;letter-spacing:.12em}
+audio{display:block;margin:19px auto 4px;max-width:100%;height:34px}
+.note{font:12px/1.55 Arial,sans-serif;color:#d0c5ab;margin:22px 0 0;border-top:1px solid #a99c6855;padding-top:14px}
+.note strong{color:#e7d39f}
+.footer{font:10px Arial,sans-serif;letter-spacing:.2em;color:#5d513c;text-align:center;padding:10px}
+@media(max-width:470px){body{padding:6px}.receiver{border-width:7px}.face{padding:17px}.controls{gap:10px}.key{min-width:130px;font-size:13px;min-height:60px}.panel{padding:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<div class="receiver"><main class="face">
+ <div class="eyebrow">SHADY LAKE • VOICE LAB 0.1</div>
+ <h1>AT<em>LAS</em></h1>
+ <p class="subtitle">A familiar personality. A real conversational voice.</p>
+ <section class="panel" aria-label="Atlas voice test controls">
+  <p class="status" role="status" aria-live="polite"><span id="lamp" class="led"></span><span id="status">STANDBY</span></p>
+  <p id="detail">Connect from this Windows laptop to hear Atlas through its selected audio output, including a paired Bluetooth speaker.</p>
+  <div class="controls">
+    <button class="key" id="start" type="button">CONNECT ATLAS</button>
+    <button class="key" id="stop" type="button" disabled>END SESSION</button>
+  </div>
+  <p class="keys-label">MANUAL MIC START • CONVERSATION • MANUAL STOP</p>
+  <audio id="speaker" autoplay controls aria-label="Atlas audio output"></audio>
+  <p class="note">This is <strong>AI-generated speech</strong> through OpenAI GPT-Live. The voice is configured as Atlas for this test; it is not the same ongoing ChatGPT chat. <strong>No real home devices can be operated.</strong> Voice sessions require API billing and run only while connected.</p>
+ </section>
+</main><div class="footer">ROB'S BACHELOR PAD • NOT CONNECTED TO PUBLIC SITE</div></div>
+<script type="module" src="/client.mjs"></script>
+</body></html>
