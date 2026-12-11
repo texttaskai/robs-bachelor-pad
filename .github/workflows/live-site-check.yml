@@ -10,15 +10,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify live root serves the approved dashboard
+      - name: Confirm live GE Stereo Edition 0.4
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --location --retry 3 --retry-delay 2             --output /tmp/shady-lake.html             https://shady-lake-demo-production.up.railway.app/
           grep -q 'SHADY' /tmp/shady-lake.html
           grep -q 'doorbell-indoor' /tmp/shady-lake.html
-          echo "Public demo root: PASS"
-      - name: Verify read-only health endpoint
+          grep -q 'data-scene="date"' /tmp/shady-lake.html
+          grep -q 'GE STEREO EDITION 0.4' /tmp/shady-lake.html
+          echo "Live Bachelor Pad 0.4 with Date Night: PASS"
+      - name: Confirm live health version
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --retry 3 --retry-delay 2             https://shady-lake-demo-production.up.railway.app/healthz             | grep -q '"status":"ok"'
-          echo "Public demo health: PASS"
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 2             --output /tmp/shady-lake-health.json             https://shady-lake-demo-production.up.railway.app/healthz
+          grep -q '"status":"ok"' /tmp/shady-lake-health.json
+          grep -q '"version":"0.4.0"' /tmp/shady-lake-health.json
+          echo "Live Bachelor Pad 0.4 health: PASS"
