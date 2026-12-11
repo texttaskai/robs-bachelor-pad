@@ -170,7 +170,7 @@ input[type=range]{accent-color:#d3a06a;height:23px}
     <button class="push" data-scene="movie" aria-pressed="false"><b>Movie Night</b><small>Lights down</small></button>
    </div>
    <div class="control"><div><b>Living room LEDs</b><p>Soft light, no harsh edges</p></div><span class="number" id="interior-value">65%</span></div>
-   <input id="interior-range" type="range" min="0" max="100" value="65" aria-label="Living room LED brightness">
+   <div class="rotary-unit"><div class="dial-surround" aria-hidden="true"></div><div class="rotary-knob" id="interior-dial" role="slider" tabindex="0" data-rotary="inside" aria-label="Living room LED brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" aria-valuetext="65 percent"><span class="dial-face"><span class="dial-pointer"></span></span></div><div class="dial-markings"><span>MIN</span><span>LED LEVEL</span><span>MAX</span></div></div>
    <div class="atlas">
     <div><span class="micro">ATLAS / WELCOME CHANNEL</span><h3>A little personality goes a long way.</h3><p>Simulated greeting · Voice connection comes later</p></div>
     <button id="arrival">Try arrival</button>
@@ -199,7 +199,7 @@ input[type=range]{accent-color:#d3a06a;height:23px}
     <button class="push" data-outscene="off" aria-pressed="false"><b>Lights Out</b><small>Good night</small></button>
    </div>
    <div class="control"><div><b>Exterior LEDs</b><p>Porch ambiance</p></div><span class="number" id="exterior-value">55%</span></div>
-   <input id="exterior-range" type="range" min="0" max="100" value="55" aria-label="Exterior LED brightness">
+   <div class="rotary-unit"><div class="dial-surround" aria-hidden="true"></div><div class="rotary-knob" id="exterior-dial" role="slider" tabindex="0" data-rotary="outside" aria-label="Exterior LED brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55" aria-valuetext="55 percent"><span class="dial-face"><span class="dial-pointer"></span></span></div><div class="dial-markings"><span>MIN</span><span>LED LEVEL</span><span>MAX</span></div></div>
    <div class="atlas"><div><span class="micro">DOORBELL / SIMULATOR</span><h3>Someone at the door?</h3><p>No live video or camera connection</p></div><button id="doorbell">Test doorbell</button></div>
   </div>
   <div class="panel">
@@ -214,7 +214,7 @@ input[type=range]{accent-color:#d3a06a;height:23px}
 </section>
 </div>
 <footer class="footer">
- <span><strong>●</strong> &nbsp; BACHELOR PAD / PROTOTYPE 0.1</span>
+ <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.3</span>
  <span id="event" role="status" aria-live="polite">Ready for a little fun.</span>
  <span class="demo-label">SIMULATION ONLY • NO LIVE DEVICE CONTROL</span>
 </footer>
@@ -237,11 +237,20 @@ function note(message){document.getElementById('event').textContent=message;}
 function selectPage(page){for(var name of ['interior','exterior']){var active=name===page;document.getElementById(name).hidden=!active;var btn=document.getElementById('tab-'+name);btn.setAttribute('aria-selected',String(active));btn.tabIndex=active?0:-1;}note(page==='interior'?'Interior panel ready.':'Exterior panel ready.');}
 document.getElementById('tab-interior').addEventListener('click',function(){selectPage('interior')});
 document.getElementById('tab-exterior').addEventListener('click',function(){selectPage('exterior')});
-function render(){document.getElementById('interior-range').value=state.inside;document.getElementById('exterior-range').value=state.outside;document.getElementById('interior-value').textContent=state.inside+'%';document.getElementById('exterior-value').textContent=state.outside+'%';document.getElementById('porch-status').textContent=state.outside+'%';document.getElementById('scene-status').textContent=state.scene==='morning'?'LAKE MORNING':state.scene==='movie'?'MOVIE NIGHT':'LOUNGE';document.querySelectorAll('[data-scene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.scene===state.scene))});document.querySelectorAll('[data-outscene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.outscene===state.outscene))});document.getElementById('purifier').setAttribute('aria-pressed',String(state.purifier));document.getElementById('purifier-label').textContent=state.purifier?'Purifier running · demo':'Purifier off';document.querySelectorAll('[data-fan]').forEach(function(b){b.setAttribute('aria-pressed',String(Number(b.dataset.fan)===state.fan))});document.getElementById('pathway').setAttribute('aria-pressed',String(state.pathway));document.getElementById('pathway').textContent=state.pathway?'ON':'OFF';save();}
+function render(){for(var dial of document.querySelectorAll('[data-rotary]')){var level=state[dial.dataset.rotary];dial.setAttribute('aria-valuenow',String(level));dial.setAttribute('aria-valuetext',level+' percent');dial.style.setProperty('--dial-angle',(-135+level*2.7)+'deg');}document.getElementById('interior-value').textContent=state.inside+'%';document.getElementById('exterior-value').textContent=state.outside+'%';document.getElementById('porch-status').textContent=state.outside+'%';document.getElementById('scene-status').textContent=state.scene==='morning'?'LAKE MORNING':state.scene==='movie'?'MOVIE NIGHT':'LOUNGE';document.querySelectorAll('[data-scene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.scene===state.scene))});document.querySelectorAll('[data-outscene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.outscene===state.outscene))});document.getElementById('purifier').setAttribute('aria-pressed',String(state.purifier));document.getElementById('purifier-label').textContent=state.purifier?'Purifier running · demo':'Purifier off';document.querySelectorAll('[data-fan]').forEach(function(b){b.setAttribute('aria-pressed',String(Number(b.dataset.fan)===state.fan))});document.getElementById('pathway').setAttribute('aria-pressed',String(state.pathway));document.getElementById('pathway').textContent=state.pathway?'ON':'OFF';save();}
 document.querySelectorAll('[data-scene]').forEach(function(b){b.addEventListener('click',function(){state.scene=b.dataset.scene;state.inside=state.scene==='movie'?16:state.scene==='morning'?90:65;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
 document.querySelectorAll('[data-outscene]').forEach(function(b){b.addEventListener('click',function(){state.outscene=b.dataset.outscene;state.outside=state.outscene==='off'?0:state.outscene==='porch'?85:55;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
-document.getElementById('interior-range').addEventListener('input',function(e){state.inside=Number(e.target.value);render();note('Interior brightness: '+state.inside+'% (simulation).');});
-document.getElementById('exterior-range').addEventListener('input',function(e){state.outside=Number(e.target.value);render();note('Exterior brightness: '+state.outside+'% (simulation).');});
+
+function adjustDial(dial,level){var key=dial.dataset.rotary;state[key]=Math.max(0,Math.min(100,Math.round(level)));render();note((key==='inside'?'Interior':'Exterior')+' brightness: '+state[key]+'% (simulation).');}
+function dialPointer(dial,e){var b=dial.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;if(Math.hypot(x,y)<9)return;var d=Math.atan2(y,x)*180/Math.PI+90;d=((d+540)%360)-180;adjustDial(dial,(Math.max(-135,Math.min(135,d))+135)/2.7);}
+document.querySelectorAll('[data-rotary]').forEach(function(dial){
+dial.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();dial.focus();dial.setPointerCapture(e.pointerId);dialPointer(dial,e);});
+dial.addEventListener('pointermove',function(e){if(dial.hasPointerCapture(e.pointerId))dialPointer(dial,e);});
+dial.addEventListener('pointerup',function(e){if(dial.hasPointerCapture(e.pointerId))dial.releasePointerCapture(e.pointerId);});
+dial.addEventListener('pointercancel',function(e){if(dial.hasPointerCapture(e.pointerId))dial.releasePointerCapture(e.pointerId);});
+dial.addEventListener('keydown',function(e){var key=dial.dataset.rotary,step=e.shiftKey?10:5,v=state[key];if(e.key==='ArrowUp'||e.key==='ArrowRight')v+=step;else if(e.key==='ArrowDown'||e.key==='ArrowLeft')v-=step;else if(e.key==='Home')v=0;else if(e.key==='End')v=100;else return;e.preventDefault();adjustDial(dial,v);});
+});
+
 document.getElementById('purifier').addEventListener('click',function(){state.purifier=!state.purifier;render();note('Levoit simulated '+(state.purifier?'on':'off')+'.');});
 document.querySelectorAll('[data-fan]').forEach(function(b){b.addEventListener('click',function(){state.fan=Number(b.dataset.fan);render();note('Simulated fan speed '+state.fan+'.');});});
 document.getElementById('pathway').addEventListener('click',function(){state.pathway=!state.pathway;render();note('Pathway lights simulated '+(state.pathway?'on':'off')+'.');});
