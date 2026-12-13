@@ -208,6 +208,19 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 .mic-lab .atlas-actions button{min-width:110px;max-width:none}
 .mic-lab button[disabled]{opacity:.47;cursor:not-allowed}
 @media(max-width:560px){.mic-lab .atlas-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
+
+/* GE Stereo 0.7 — recessed voice laboratory, unchanged ivory/aged-walnut language. */
+.conversation-lab{margin-top:12px;background:linear-gradient(155deg,#202821,#363d31);padding:13px 15px;color:#ddcfb0;border:1px solid #997c4f;border-radius:3px;box-shadow:inset 0 2px 9px #09100d,0 3px 4px #180f0870}
+.convo-heading p,.convo-disclaimer{font:11px/1.5 Georgia,serif;color:#d2c6a5;margin:5px 0}
+.convo-auth,.convo-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:11px}
+.convo-auth label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#d3bd8b}
+.convo-auth input{background:#151c19;color:#f3e5c6;border:1px solid #9f8964;padding:9px;min-width:190px;flex:1;font-size:12px;border-radius:3px}
+.convo-auth button,.convo-actions button{background:linear-gradient(#f5edcc,#c8b68d);color:#363021;border:1px solid #b8a77f;border-radius:3px;padding:10px 12px;font-weight:750;font-size:11px;box-shadow:0 3px #6d624d;cursor:pointer}
+.convo-auth button:disabled,.convo-actions button:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
+.convo-speech{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}
+.convo-speech>div{border:1px solid #837450;background:#141e18;padding:11px 12px;min-height:70px}
+.convo-speech p{font:13px/1.45 Georgia,serif;color:#f1e2bf;margin:7px 0 0;overflow-wrap:anywhere}
+@media(max-width:650px){.convo-speech{grid-template-columns:1fr}.convo-auth label{width:100%}.convo-auth input{min-width:0}.convo-actions button{flex:1}}
 </style>
 </head>
 <body>
@@ -254,6 +267,26 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
      </div>
      <audio id="mic-audio" preload="none"></audio>
    </div>
+   <div class="conversation-lab">
+     <div class="convo-heading">
+       <span class="micro">ATLAS / CONVERSATION LAB 0.7</span>
+       <p id="atlas-status" role="status" aria-live="polite">Checking secured Atlas gateway. No recordings sent.</p>
+     </div>
+     <div class="convo-auth">
+       <label for="atlas-access">Gateway access code</label>
+       <input type="password" id="atlas-access" autocomplete="off" spellcheck="false" placeholder="Local gateway code only">
+       <button type="button" id="atlas-connect">Connect</button>
+     </div>
+     <div class="convo-actions">
+       <button type="button" id="atlas-ask" disabled>Ask Atlas (recording)</button>
+       <button type="button" id="atlas-clear">Clear chat</button>
+     </div>
+     <div class="convo-speech">
+       <div><span class="micro">YOU SAID</span><p id="atlas-transcript">Nothing sent.</p></div>
+       <div><span class="micro">ATLAS REPLIED</span><p id="atlas-reply">Waiting for a secured API gateway.</p></div>
+     </div>
+     <p class="convo-disclaimer">Opt-in only · Short audio goes to OpenAI only after Ask Atlas · API key stays on the server · No home controls</p>
+   </div>
   </div>
   <div class="panel">
    <div class="panel-head"><h3 class="panel-title">Environment</h3><span class="lamp">LOCAL DEMO</span></div>
@@ -293,7 +326,7 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 </section>
 </div>
 <footer class="footer">
- <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.6</span>
+ <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.7</span>
  <span id="event" role="status" aria-live="polite">Ready for a little fun.</span>
  <span class="demo-label">SIMULATION ONLY • NO LIVE DEVICE CONTROL</span>
 </footer>
@@ -377,12 +410,14 @@ var micRecord=document.getElementById('mic-record');
 var micPlay=document.getElementById('mic-play');
 var micStatus=document.getElementById('mic-status');
 var micAudio=document.getElementById('mic-audio');
-var micRecorder=null,micStream=null,micTimer=null,micBlobUrl=null,micPending=false;
+var micRecorder=null,micStream=null,micTimer=null,micBlobUrl=null,micLastBlob=null,micPending=false;
 function stopMicTracks(){if(micStream){micStream.getTracks().forEach(function(t){t.stop();});micStream=null;}}
 function clearMicTimer(){if(micTimer!==null){clearTimeout(micTimer);micTimer=null;}}
 function discardMicPlayback(){
   try{micAudio.pause();}catch(_){}
   micAudio.removeAttribute('src');
+  micLastBlob=null;
+  if(typeof atlasAsk!=='undefined'&&atlasAsk)atlasAsk.disabled=true;
   if(micBlobUrl){URL.revokeObjectURL(micBlobUrl);micBlobUrl=null;}
   micPlay.disabled=true;
 }
@@ -408,7 +443,9 @@ micRecord.addEventListener('click',async function(){
       clearMicTimer();stopMicTracks();micRecord.disabled=false;micRecord.textContent='Record 5 sec';
       if(captured.length){
         var blob=new Blob(captured,{type:micRecorder.mimeType||captured[0].type||'audio/webm'});
+        micLastBlob=blob;
         micBlobUrl=URL.createObjectURL(blob);micAudio.src=micBlobUrl;micPlay.disabled=false;
+        if(atlasAuthorized)atlasAsk.disabled=false;
         micStatus.textContent='Recording ready. Tap Play to hear your own microphone. Not uploaded.';
       }else{micStatus.textContent='No audio captured. Check tablet microphone permission.';}
       micRecorder=null;
@@ -431,6 +468,98 @@ micPlay.addEventListener('click',function(){
   if(playback&&typeof playback.catch==='function')playback.catch(function(){micStatus.textContent='Playback blocked. Tap Play again or check media volume.';});
 });
 window.addEventListener('pagehide',function(){clearMicTimer();if(micRecorder&&micRecorder.state==='recording')micRecorder.stop();stopMicTracks();discardMicPlayback();});
+
+
+// Optional secured conversation gateway. Never store access code or audio persistently.
+var atlasStatus=document.getElementById('atlas-status');
+var atlasAccess=document.getElementById('atlas-access');
+var atlasConnect=document.getElementById('atlas-connect');
+var atlasAsk=document.getElementById('atlas-ask');
+var atlasClear=document.getElementById('atlas-clear');
+var atlasTranscript=document.getElementById('atlas-transcript');
+var atlasReply=document.getElementById('atlas-reply');
+var atlasAuthorized=false,atlasAccessCode='',atlasBusy=false,atlasHistory=[];
+
+async function checkAtlasGateway(token){
+  var headers=token?{'X-Atlas-Access':token}:{};
+  var response=await fetch('/api/atlas/status',{headers:headers,cache:'no-store'});
+  if(!response.ok)throw Error('gateway_unavailable');
+  return response.json();
+}
+async function setupAtlasGateway(){
+  if(typeof fetch!=='function')return;
+  try{
+    var info=await checkAtlasGateway('');
+    atlasStatus.textContent=info.ready?'Secure Atlas gateway available. Enter your access code to connect.':
+      'Gateway disabled. The vintage dashboard and mic loopback still work.';
+  }catch(_){
+    atlasStatus.textContent='Gateway unavailable. The offline tablet tests still work.';
+  }
+}
+atlasConnect.addEventListener('click',async function(){
+  if(atlasBusy)return;
+  var candidate=atlasAccess.value;
+  if(!candidate||candidate.length<32){atlasStatus.textContent='Enter the private access code configured on your secured gateway.';return;}
+  atlasConnect.disabled=true;
+  atlasStatus.textContent='Checking gateway access…';
+  try{
+    var info=await checkAtlasGateway(candidate);
+    if(info.ready&&info.authorized){
+      atlasAuthorized=true;atlasAccessCode=candidate;
+      atlasAccess.value='';atlasAccess.disabled=true;
+      atlasConnect.textContent='Connected';atlasConnect.disabled=true;
+      atlasAsk.disabled=!micLastBlob;
+      atlasStatus.textContent='Connected. Record five seconds, then tap Ask Atlas.';
+    }else{atlasAuthorized=false;atlasAccessCode='';atlasStatus.textContent='Gateway unavailable or access code not accepted.';}
+  }catch(_){atlasAuthorized=false;atlasAccessCode='';atlasStatus.textContent='Cannot reach the secured gateway.';}
+  if(!atlasAuthorized)atlasConnect.disabled=false;
+});
+atlasAsk.addEventListener('click',async function(){
+  if(atlasBusy||!atlasAuthorized||!micLastBlob)return;
+  atlasBusy=true;atlasAsk.disabled=true;micRecord.disabled=true;
+  var audioToSend=micLastBlob;
+  try{
+    atlasStatus.textContent='Sending the recorded clip for transcription…';
+    var transcribed=await fetch('/api/atlas/transcribe',{
+      method:'POST',
+      headers:{'X-Atlas-Access':atlasAccessCode,'Content-Type':audioToSend.type||'audio/webm'},
+      body:audioToSend
+    });
+    var words=await transcribed.json();
+    if(!transcribed.ok)throw Error(words.error||'transcription_unavailable');
+    var heard=String(words.transcript||'').trim();
+    if(!heard)throw Error('no_speech_detected');
+    atlasTranscript.textContent=heard;
+    atlasStatus.textContent='Atlas is thinking…';
+    var generated=await fetch('/api/atlas/reply',{
+      method:'POST',
+      headers:{'X-Atlas-Access':atlasAccessCode,'Content-Type':'application/json'},
+      body:JSON.stringify({text:heard,history:atlasHistory})
+    });
+    var replyData=await generated.json();
+    if(!generated.ok)throw Error(replyData.error||'conversation_unavailable');
+    var answer=String(replyData.answer||'').trim();
+    if(!answer)throw Error('empty_ai_reply');
+    atlasReply.textContent=answer;
+    atlasHistory.push({role:'user',content:heard},{role:'assistant',content:answer});
+    atlasHistory=atlasHistory.slice(-6);
+    atlasStatus.textContent='Atlas replied. Record again to continue.';
+    speakScript(answer);
+  }catch(err){
+    atlasStatus.textContent='Voice turn failed: '+(err&&err.message?err.message:'request_failed')+
+      '. Your previous recording stays on this tablet.';
+  }finally{
+    atlasBusy=false;micRecord.disabled=false;
+    atlasAsk.disabled=!micLastBlob||!atlasAuthorized;
+  }
+});
+atlasClear.addEventListener('click',function(){
+  atlasHistory=[];atlasTranscript.textContent='History cleared.';
+  atlasReply.textContent='Ready for a fresh conversation.';
+  if(typeof window!=='undefined'&&window.speechSynthesis)window.speechSynthesis.cancel();
+  atlasStatus.textContent=atlasAuthorized?'Conversation cleared. Record to begin again.':'Local history cleared. Gateway not connected.';
+});
+setupAtlasGateway();
 
 var ringTimeout;
 function resetDoorMonitor(){var glass=document.getElementById('door-glass');glass.classList.remove('is-ringing');document.getElementById('door-monitor-status').textContent='CAMERA OFFLINE';document.getElementById('door-monitor-title').textContent='NO VIDEO SIGNAL';document.getElementById('door-monitor-copy').textContent='Ready for doorbell integration';}
