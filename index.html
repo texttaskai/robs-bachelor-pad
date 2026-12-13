@@ -208,6 +208,32 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 .mic-lab .atlas-actions button{min-width:110px;max-width:none}
 .mic-lab button[disabled]{opacity:.47;cursor:not-allowed}
 @media(max-width:560px){.mic-lab .atlas-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
+
+/* GE Stereo 0.9 / Ivory launcher, manual tank gauges and safe slide simulation. */
+.atlas-actions a.atlas-launch{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:43px;padding:10px 15px;border:1px solid #e5c18c;border-radius:3px;background:linear-gradient(180deg,#f8e6bc,#caa271);box-shadow:0 4px 0 #6b5135;color:#302a20;font:800 11px/1.2 Georgia,serif;letter-spacing:.075em;white-space:nowrap}
+.atlas-actions a.atlas-launch:focus-visible,.slide-actions button:focus-visible,.clear-tanks:focus-visible{outline:3px solid #f4d39a;outline-offset:3px}
+.atlas-actions a.atlas-launch:active{transform:translateY(3px);box-shadow:0 1px 0 #6b5135}
+.slide-lounge,.tanks-panel{margin-top:16px;padding:13px 14px;background:linear-gradient(145deg,#212b24,#313c30);border:1px solid #928263;border-radius:4px;box-shadow:inset 0 2px 7px #0b130f}
+.systems-heading{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.systems-heading .micro{color:#eed4a1;font-size:10px;letter-spacing:.08em}
+.systems-heading .lamp{font-size:9px;white-space:nowrap}
+.slide-lounge p{margin:10px 0;color:#f0d8a8;font:600 12px Georgia,serif;line-height:1.5}
+.slide-groove,.tank-meter{height:18px;border-radius:2px;border:1px solid #9a8665;background:#101c17;box-shadow:inset 0 2px 7px #000a;overflow:hidden}
+.slide-groove span,.tank-meter span{display:block;width:0%;height:100%;background:linear-gradient(90deg,#b48d58,#f0c28d);transition:width .4s ease}
+.slide-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0}
+.slide-actions button,.clear-tanks{border:1px solid #c3a782;border-radius:3px;background:linear-gradient(#e7d8b5,#bbab88);color:#332d22;padding:11px 9px;min-height:43px;font:800 11px Georgia,serif;letter-spacing:.07em;cursor:pointer;box-shadow:0 3px 0 #746348}
+.slide-actions button[aria-pressed=true]{transform:translateY(3px);box-shadow:inset 0 2px 6px #554b3f80;background:#bc9866}
+.slide-lounge small,.tanks-panel small{display:block;margin-top:7px;font-size:10px;line-height:1.45;color:#c8c5b3}
+.tanks-hint{font-size:11px;color:#d5cdb4;line-height:1.45;margin:9px 0}
+.tank-row{margin:12px 0}
+.tank-name{display:flex;justify-content:space-between;gap:8px;color:#e6dbbf;font-size:11px;letter-spacing:.04em}
+.tank-name span{color:#e9b77a;font-variant-numeric:tabular-nums;font-weight:700}
+.tank-meter{height:14px;margin:7px 0 0}
+.tank-row input[type=range]{margin:3px 0 0;display:block;accent-color:#e1b67e;touch-action:pan-y}
+.tanks-panel .clear-tanks{width:100%;background:#394337;color:#e7d7b4;border-color:#9e9074;font-size:10px;box-shadow:none;margin-top:5px}
+@media(max-width:740px){.slide-actions{gap:6px}.systems-heading{flex-wrap:wrap}.atlas-actions a.atlas-launch{flex:1}}
+@media(prefers-reduced-motion:reduce){.slide-groove span,.tank-meter span{transition:none}}
+
 </style>
 </head>
 <body>
@@ -243,8 +269,8 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
    <div class="control"><div><b>Living room LEDs</b><p>Soft light, no harsh edges</p></div><span class="number" id="interior-value">65%</span></div>
    <div class="rotary-unit"><div class="dial-surround" aria-hidden="true"></div><div class="rotary-knob" id="interior-dial" role="slider" tabindex="0" data-rotary="inside" aria-label="Living room LED brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" aria-valuetext="65 percent"><span class="dial-face"><span class="dial-pointer"></span></span></div><div class="dial-markings"><span>MIN</span><span>LED LEVEL</span><span>MAX</span></div></div>
    <div class="atlas">
-    <div><span class="micro">ATLAS / VOICE CHANNEL</span><h3>Welcome home, Shady Lake.</h3><p id="voice-label" role="status">Test your tablet speaker or paired Bluetooth audio.</p></div>
-    <div class="atlas-actions"><button id="speak-test" type="button">Test speaker</button><button id="arrival" type="button">Try arrival + voice</button></div>
+    <div><span class="micro">ATLAS / VOICE CHANNEL</span><h3>Welcome home, Shady Lake.</h3><p id="voice-label" role="status">Launch opens ChatGPT on this device; tap Voice there. The private Atlas API is not connected yet.</p></div>
+    <div class="atlas-actions"><a id="launch-atlas" class="atlas-launch" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" aria-label="Launch ChatGPT for voice conversation">LAUNCH ATLAS</a><button id="speak-test" type="button">Test speaker</button><button id="arrival" type="button">Try arrival + voice</button></div>
    </div>
    <div class="mic-lab">
      <div><span class="micro">ATLAS / MICROPHONE LOOPBACK</span><p id="mic-status" role="status" aria-live="polite">Mic idle. Nothing recorded or transmitted.</p></div>
@@ -260,6 +286,16 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
    <div class="mini-grid">
     <div class="mini"><div><h3>LEVOIT AIR</h3><p id="purifier-label">Purifier off</p></div><button class="chip" id="purifier" aria-pressed="false">POWER</button></div>
     <div class="mini"><div><h3>FAN SPEED</h3><p>Simulated setting</p></div><div class="chip-row" role="group" aria-label="Fan speed"><button class="chip" data-fan="1" aria-pressed="true">1</button><button class="chip" data-fan="2" aria-pressed="false">2</button><button class="chip" data-fan="3" aria-pressed="false">3</button></div></div>
+   </div>
+   <div class="slide-lounge" aria-label="Lounge slide out simulation; no motor is connected">
+     <div class="systems-heading"><span class="micro">LOUNGE / SLIDE-OUT</span><span class="lamp">NO MOTOR</span></div>
+     <p id="lounge-slide-status" role="status" aria-live="polite">DEMO POSITION: IN • Actual position unknown</p>
+     <div class="slide-groove" aria-hidden="true"><span id="lounge-slide-fill"></span></div>
+     <div class="slide-actions" role="group" aria-label="Simulated lounge slide controls">
+       <button id="lounge-slide-out" type="button" aria-pressed="false">SLIDE OUT</button>
+       <button id="lounge-slide-in" type="button" aria-pressed="true">SLIDE IN</button>
+     </div>
+     <small>SIMULATION ONLY — actual room must be inspected inside and outside. No motor, limit switches, or clearance sensors connected.</small>
    </div>
   </div>
  </div>
@@ -288,12 +324,33 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
    <div class="status-line"><span>Pathway lights</span><button class="chip" id="pathway" aria-pressed="false">OFF</button></div>
    <div class="status-line"><span>Doorbell</span><strong>SIMULATED</strong></div>
    <div class="status-line"><span>Security / camera</span><strong>NOT CONNECTED</strong></div>
+   <div class="tanks-panel" aria-label="RV holding tank levels, manual estimates only">
+     <div class="systems-heading"><span class="micro">JAYCO / TANK LEVELS</span><span class="lamp">NO SENSORS</span></div>
+     <p class="tanks-hint">No live readings. Move each slider to record a manual estimate on this tablet.</p>
+     <div class="tank-row">
+       <div class="tank-name"><strong>FRESH WATER</strong><span id="tank-fresh-value">NO READING</span></div>
+       <div class="tank-meter" id="tank-fresh-meter" role="progressbar" aria-label="Fresh water estimated level" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Not recorded"><span id="tank-fresh-fill"></span></div>
+       <input id="tank-fresh" type="range" min="0" max="100" step="25" value="0" data-tank="fresh" aria-label="Set fresh water estimate in percent">
+     </div>
+     <div class="tank-row">
+       <div class="tank-name"><strong>GRAY WATER</strong><span id="tank-gray-value">NO READING</span></div>
+       <div class="tank-meter" id="tank-gray-meter" role="progressbar" aria-label="Gray water estimated level" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Not recorded"><span id="tank-gray-fill"></span></div>
+       <input id="tank-gray" type="range" min="0" max="100" step="25" value="0" data-tank="gray" aria-label="Set gray water estimate in percent">
+     </div>
+     <div class="tank-row">
+       <div class="tank-name"><strong>BLACK WATER</strong><span id="tank-black-value">NO READING</span></div>
+       <div class="tank-meter" id="tank-black-meter" role="progressbar" aria-label="Black water estimated level" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Not recorded"><span id="tank-black-fill"></span></div>
+       <input id="tank-black" type="range" min="0" max="100" step="25" value="0" data-tank="black" aria-label="Set black water estimate in percent">
+     </div>
+     <button class="clear-tanks" id="tank-reset" type="button">CLEAR MANUAL ESTIMATES</button>
+     <small>Estimates only — not usable for overflow prevention until sensors are installed and verified.</small>
+   </div>
   </div>
  </div>
 </section>
 </div>
 <footer class="footer">
- <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.6</span>
+ <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.9</span>
  <span id="event" role="status" aria-live="polite">Ready for a little fun.</span>
  <span class="demo-label">SIMULATION ONLY • NO LIVE DEVICE CONTROL</span>
 </footer>
@@ -432,6 +489,65 @@ micPlay.addEventListener('click',function(){
 });
 window.addEventListener('pagehide',function(){clearMicTimer();if(micRecorder&&micRecorder.state==='recording')micRecorder.stop();stopMicTracks();discardMicPlayback();});
 
+
+/* Additional prototype state is intentionally isolated from the approved 0.3-0.6 scene state. */
+var systemDefaults={fresh:-1,gray:-1,black:-1,slide:0};
+var systemState=Object.assign({},systemDefaults);
+try{
+  var storedSystems=JSON.parse(localStorage.getItem('shady-lake-systems-v1')||'{}');
+  if(storedSystems && typeof storedSystems==='object'){
+    Object.keys(systemDefaults).forEach(function(k){
+      var v=storedSystems[k];
+      if(typeof v==='number'&&Number.isFinite(v)&&v>=-1&&v<=100)
+        systemState[k]=Math.round(v);
+    });
+  }
+}catch(_){}
+function saveSystems(){try{localStorage.setItem('shady-lake-systems-v1',JSON.stringify(systemState));}catch(_){}}
+function renderSystems(){
+  ['fresh','gray','black'].forEach(function(tank){
+    var level=systemState[tank],known=level>=0;
+    var input=document.getElementById('tank-'+tank);
+    var value=document.getElementById('tank-'+tank+'-value');
+    var fill=document.getElementById('tank-'+tank+'-fill');
+    var meter=document.getElementById('tank-'+tank+'-meter');
+    input.value=String(known?level:0);
+    value.textContent=known?'MANUAL '+level+'%':'NO READING';
+    fill.style.width=(known?level:0)+'%';
+    meter.setAttribute('aria-valuetext',known?'Manually entered '+level+' percent':'No reading; not connected to sensors');
+    if(known)meter.setAttribute('aria-valuenow',String(level));
+    else meter.removeAttribute('aria-valuenow');
+  });
+  document.getElementById('lounge-slide-status').textContent='DEMO POSITION: '+
+    (systemState.slide===100?'OUT':'IN')+' • Actual slide position unknown';
+  document.getElementById('lounge-slide-fill').style.width=systemState.slide+'%';
+  document.getElementById('lounge-slide-out').setAttribute('aria-pressed',String(systemState.slide===100));
+  document.getElementById('lounge-slide-in').setAttribute('aria-pressed',String(systemState.slide===0));
+  saveSystems();
+}
+document.querySelectorAll('[data-tank]').forEach(function(input){
+  input.addEventListener('input',function(){
+    var t=input.dataset.tank;
+    if(!Object.prototype.hasOwnProperty.call(systemDefaults,t)||t==='slide')return;
+    systemState[t]=Math.max(0,Math.min(100,Number(input.value)||0));
+    renderSystems();
+    note(t.toUpperCase()+' tank manually estimated at '+systemState[t]+'%. NO SENSOR.');
+  });
+});
+document.getElementById('tank-reset').addEventListener('click',function(){
+  ['fresh','gray','black'].forEach(function(t){systemState[t]=-1;});
+  renderSystems();
+  note('Manual tank estimates cleared. No sensors are connected.');
+});
+function setSlideDemo(position){
+  systemState.slide=position;
+  renderSystems();
+  note('Lounge slide simulation set to '+(position===100?'OUT':'IN')+
+    '. NO MOTOR CONNECTED. Check inside/outside clearances before operating a real slide.');
+}
+document.getElementById('lounge-slide-out').addEventListener('click',function(){setSlideDemo(100);});
+document.getElementById('lounge-slide-in').addEventListener('click',function(){setSlideDemo(0);});
+
 var ringTimeout;
 function resetDoorMonitor(){var glass=document.getElementById('door-glass');glass.classList.remove('is-ringing');document.getElementById('door-monitor-status').textContent='CAMERA OFFLINE';document.getElementById('door-monitor-title').textContent='NO VIDEO SIGNAL';document.getElementById('door-monitor-copy').textContent='Ready for doorbell integration';}
 function simulateDoorbell(showDialog){clearTimeout(ringTimeout);document.getElementById('door-glass').classList.add('is-ringing');document.getElementById('door-monitor-status').textContent='RINGING · DEMO';document.getElementById('door-monitor-title').textContent='VISITOR AT DOOR';document.getElementById('door-monitor-copy').textContent='Simulated ring · No live camera feed';note('Doorbell ring simulated. No camera connected.');if(showDialog)message('DOORBELL / DEMO','Ding dong.','Someone is at the front door. This is a test notification only; no real doorbell or camera is connected.');ringTimeout=setTimeout(resetDoorMonitor,9000);}
@@ -444,7 +560,7 @@ var touchX=0,touchY=0;var area=document.getElementById('swipe-area');
 area.addEventListener('touchstart',function(e){if(e.touches.length===1){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;}},{passive:true});
 area.addEventListener('touchend',function(e){if(!e.changedTouches.length||!touchX)return;var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;touchX=0;if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.4)selectPage(dx<0?'exterior':'interior');},{passive:true});
 function clock(){var now=new Date(),h=now.getHours()%12,m=now.getMinutes(),s=now.getSeconds();document.getElementById('clock').textContent=now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});document.getElementById('today').textContent=now.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase();document.getElementById('hand-hour').style.transform='translateX(-50%) rotate('+((h+m/60)*30)+'deg)';document.getElementById('hand-minute').style.transform='translateX(-50%) rotate('+((m+s/60)*6)+'deg)';}
-render();clock();setInterval(clock,30000);
+render();renderSystems();clock();setInterval(clock,30000);
 })();
 </script>
 </body>
