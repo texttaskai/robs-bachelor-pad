@@ -1,0 +1,37 @@
+name: Shady Lake Android wake companion
+on:
+  push:
+    branches: [feature/atlas-native-wake-0.8]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Verify foreground mic consent, no model, and no cloud traffic
+        run: |
+          set -euo pipefail
+          test -f android-companion/app/src/main/AndroidManifest.xml
+          grep -q 'FOREGROUND_SERVICE_MICROPHONE' android-companion/app/src/main/AndroidManifest.xml
+          grep -q 'android:foregroundServiceType="microphone"' android-companion/app/src/main/AndroidManifest.xml
+          grep -q 'hasModel()' android-companion/app/src/main/java/com/shadylake/atlaswake/MainActivity.kt
+          test ! -f android-companion/app/src/main/assets/hey_atlas.onnx
+          if grep -REn 'OPENAI_API_KEY|startActivityForResult.*SpeechRecognizer|BOOT_COMPLETED' android-companion/app/src/main/java; then
+            echo "Unexpected secret/remote recognition/boot receiver in native app"; exit 1
+          fi
+      - name: Compile debug APK (wake detection remains disabled until verified model is installed)
+        working-directory: android-companion
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
