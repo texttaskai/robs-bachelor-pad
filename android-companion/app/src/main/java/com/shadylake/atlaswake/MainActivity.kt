@@ -56,17 +56,15 @@ class MainActivity : Activity() {
                 status.text = "Microphone OFF • stopped"
             }
         }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        root.addView(label("Wake detection stays ON DEVICE. The foreground notification has a STOP button. " +
-            "A verified Hey Atlas model must be included to enable listening.", 13f))
+        root.addView(label("LAB MODEL • about 62% published recall, not production qualified. " +
+            "Local-only listening, visible notification and STOP control. No online audio.", 13f))
         setContentView(root)
         if (!hasModel()) {
             arm.isEnabled = false
-            status.text = "Wake model missing: hey_atlas.onnx. ARM disabled; mic OFF."
+            status.text = "Verified Hey Atlas lab model missing. ARM disabled; mic OFF."
         }
     }
-    private fun hasModel(): Boolean = try {
-        assets.list("")?.contains("hey_atlas.onnx") == true
-    } catch (_: Exception) { false }
+    private fun hasModel(): Boolean = ModelIntegrity.isVerified(assets)
 
     private fun tryArm() {
         if (!hasModel()) return
