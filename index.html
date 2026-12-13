@@ -201,6 +201,13 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 #voice-label{max-width:360px;line-height:1.4}
 @media(max-width:920px){.atlas-actions{width:100%;justify-content:flex-start}}
 @media(max-width:560px){.atlas-actions{width:100%}.atlas-actions button{flex:1;min-width:0;padding:9px 7px}}
+
+/* GE Stereo 0.6 — recessed microphone test sub-panel, matching the ivory controls. */
+.mic-lab{margin-top:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(120deg,#151d19,#343d32);border:1px solid #94815e;border-radius:3px;box-shadow:inset 0 2px 8px #090d0a}
+.mic-lab .micro{font-size:9px}.mic-lab p{color:#c5c6b1;margin:4px 0 0;font-size:11px;max-width:410px;line-height:1.4}
+.mic-lab .atlas-actions button{min-width:110px;max-width:none}
+.mic-lab button[disabled]{opacity:.47;cursor:not-allowed}
+@media(max-width:560px){.mic-lab .atlas-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
 </style>
 </head>
 <body>
@@ -238,6 +245,14 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
    <div class="atlas">
     <div><span class="micro">ATLAS / VOICE CHANNEL</span><h3>Welcome home, Shady Lake.</h3><p id="voice-label" role="status">Test your tablet speaker or paired Bluetooth audio.</p></div>
     <div class="atlas-actions"><button id="speak-test" type="button">Test speaker</button><button id="arrival" type="button">Try arrival + voice</button></div>
+   </div>
+   <div class="mic-lab">
+     <div><span class="micro">ATLAS / MICROPHONE LOOPBACK</span><p id="mic-status" role="status" aria-live="polite">Mic idle. Nothing recorded or transmitted.</p></div>
+     <div class="atlas-actions">
+       <button id="mic-record" type="button">Record 5 sec</button>
+       <button id="mic-play" type="button" disabled>Play recording</button>
+     </div>
+     <audio id="mic-audio" preload="none"></audio>
    </div>
   </div>
   <div class="panel">
@@ -278,7 +293,7 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 </section>
 </div>
 <footer class="footer">
- <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.5</span>
+ <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.6</span>
  <span id="event" role="status" aria-live="polite">Ready for a little fun.</span>
  <span class="demo-label">SIMULATION ONLY • NO LIVE DEVICE CONTROL</span>
 </footer>
@@ -355,6 +370,68 @@ document.getElementById('arrival').addEventListener('click',function(){
   speakScript('Welcome home to Shady Lake. The lights are ready to set the mood. And I believe the Donald has already claimed your favorite seat.');
   note('Arrival greeting simulated. Spoken audio uses this device’s output.');
 });
+
+/* Explicitly opt-in microphone check. Never upload, store, stream, or auto-listen.
+   Browser recording lives only in memory until the next recording or page close. */
+var micRecord=document.getElementById('mic-record');
+var micPlay=document.getElementById('mic-play');
+var micStatus=document.getElementById('mic-status');
+var micAudio=document.getElementById('mic-audio');
+var micRecorder=null,micStream=null,micTimer=null,micBlobUrl=null,micPending=false;
+function stopMicTracks(){if(micStream){micStream.getTracks().forEach(function(t){t.stop();});micStream=null;}}
+function clearMicTimer(){if(micTimer!==null){clearTimeout(micTimer);micTimer=null;}}
+function discardMicPlayback(){
+  try{micAudio.pause();}catch(_){}
+  micAudio.removeAttribute('src');
+  if(micBlobUrl){URL.revokeObjectURL(micBlobUrl);micBlobUrl=null;}
+  micPlay.disabled=true;
+}
+function endMicRecording(){
+  if(micRecorder&&micRecorder.state==='recording'){micRecorder.stop();}
+}
+micRecord.addEventListener('click',async function(){
+  if(micRecorder&&micRecorder.state==='recording'){endMicRecording();return;}
+  if(micPending)return;
+  if(typeof navigator==='undefined'||!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'||typeof MediaRecorder==='undefined'){
+    micStatus.textContent='Recording unavailable here. Use HTTPS and a current Android Chrome browser.';
+    return;
+  }
+  micPending=true;micRecord.disabled=true;
+  micStatus.textContent='Requesting microphone permission (only after your tap)…';
+  discardMicPlayback();
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    micRecorder=new MediaRecorder(micStream);
+    var captured=[];
+    micRecorder.ondataavailable=function(event){if(event.data&&event.data.size>0)captured.push(event.data);};
+    micRecorder.onstop=function(){
+      clearMicTimer();stopMicTracks();micRecord.disabled=false;micRecord.textContent='Record 5 sec';
+      if(captured.length){
+        var blob=new Blob(captured,{type:micRecorder.mimeType||captured[0].type||'audio/webm'});
+        micBlobUrl=URL.createObjectURL(blob);micAudio.src=micBlobUrl;micPlay.disabled=false;
+        micStatus.textContent='Recording ready. Tap Play to hear your own microphone. Not uploaded.';
+      }else{micStatus.textContent='No audio captured. Check tablet microphone permission.';}
+      micRecorder=null;
+    };
+    micRecorder.onerror=function(){clearMicTimer();stopMicTracks();micRecord.disabled=false;micRecord.textContent='Record 5 sec';micStatus.textContent='Microphone recording failed.';};
+    micRecorder.start();
+    micRecord.disabled=false;micRecord.textContent='Stop recording';
+    micStatus.textContent='● Recording for up to 5 seconds. The microphone is ON.';
+    micTimer=setTimeout(endMicRecording,5000);
+  }catch(err){
+    clearMicTimer();stopMicTracks();
+    micStatus.textContent=err&&err.name==='NotAllowedError'?'Mic access denied. Allow microphone permission in your browser to test.':'Mic unavailable. Check browser permissions and other apps using the mic.';
+    micRecord.disabled=false;micRecord.textContent='Record 5 sec';
+  }finally{micPending=false;}
+});
+micPlay.addEventListener('click',function(){
+  if(!micBlobUrl)return;
+  micAudio.currentTime=0;
+  var playback=micAudio.play();
+  if(playback&&typeof playback.catch==='function')playback.catch(function(){micStatus.textContent='Playback blocked. Tap Play again or check media volume.';});
+});
+window.addEventListener('pagehide',function(){clearMicTimer();if(micRecorder&&micRecorder.state==='recording')micRecorder.stop();stopMicTracks();discardMicPlayback();});
+
 var ringTimeout;
 function resetDoorMonitor(){var glass=document.getElementById('door-glass');glass.classList.remove('is-ringing');document.getElementById('door-monitor-status').textContent='CAMERA OFFLINE';document.getElementById('door-monitor-title').textContent='NO VIDEO SIGNAL';document.getElementById('door-monitor-copy').textContent='Ready for doorbell integration';}
 function simulateDoorbell(showDialog){clearTimeout(ringTimeout);document.getElementById('door-glass').classList.add('is-ringing');document.getElementById('door-monitor-status').textContent='RINGING · DEMO';document.getElementById('door-monitor-title').textContent='VISITOR AT DOOR';document.getElementById('door-monitor-copy').textContent='Simulated ring · No live camera feed';note('Doorbell ring simulated. No camera connected.');if(showDialog)message('DOORBELL / DEMO','Ding dong.','Someone is at the front door. This is a test notification only; no real doorbell or camera is connected.');ringTimeout=setTimeout(resetDoorMonitor,9000);}
