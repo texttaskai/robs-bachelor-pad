@@ -2,7 +2,7 @@ name: Hey Atlas candidate model intake
 on:
   push:
     branches: [feature/atlas-native-wake-0.8]
-    paths: ['.github/workflows/hey-atlas-candidate.yml', 'android-companion/**']
+    paths: ['.github/workflows/hey-atlas-candidate.yml']
   workflow_dispatch:
 permissions:
   contents: read
