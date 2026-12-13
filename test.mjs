@@ -49,8 +49,10 @@ function dashboard(sharedStorage = new Map()) {
     '[data-scene]': ['morning', 'lounge', 'movie', 'date'].map(x => make('scene-' + x, { scene: x }, x)),
     '[data-outscene]': ['sunset', 'porch', 'off'].map(x => make('outscene-' + x, { outscene: x }, x)),
     '[data-fan]': [1, 2, 3].map(x => make('fan-' + x, { fan: String(x) })),
+    '[data-tank]': ['fresh','gray','black'].map(name => elements.get('tank-'+name)),
     '[data-rotary]': [elements.get('interior-dial'), elements.get('exterior-dial')]
   };
+  for(const name of ['fresh','gray','black']) elements.get('tank-'+name).dataset.tank=name;
   groups['[data-rotary]'][0].dataset.rotary = 'inside';
   groups['[data-rotary]'][1].dataset.rotary = 'outside';
   document.getElementById = id => elements.get(id) || null;
@@ -103,7 +105,7 @@ test('approved faceplate structure and a single valid inline script', () => {
   for (const expected of ['interior', 'exterior', 'doorbell-indoor', 'door-glass', 'hand-hour', 'hand-minute', 'interior-dial', 'exterior-dial']) {
     assert.ok(ids.includes(expected), 'missing ' + expected);
   }
-  assert.match(html, /GE STEREO EDITION 0\.6/);
+  assert.match(html, /GE STEREO EDITION 0\.9/);
   assert.match(html, /SIMULATION ONLY/);
   assert.doesNotMatch(html, /<script[^>]+src=/);
 });
@@ -159,6 +161,55 @@ test('rotary knobs update values, preserve state and isolate arrow keys', () => 
   assert.equal(d.elements.get('interior-value').textContent, '100%');
   const reload = dashboard(store);
   assert.equal(reload.elements.get('interior-value').textContent, '100%');
+});
+
+test('Atlas launcher is a user-tapped external ChatGPT link, not a public API key', () => {
+  assert.match(html, /id="launch-atlas"/);
+  assert.match(html, /id="launch-atlas"[^>]+href="https:\/\/chatgpt\.com\/"/);
+  assert.match(html, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(html, /private Atlas API is not connected yet/i);
+  assert.doesNotMatch(html, /sk-[a-z0-9]{20,}/i, 'no key embedded in dashboard');
+});
+
+test('tank levels begin unknown, accept manual estimates, clear and persist separately', () => {
+  const store=new Map();
+  const d=dashboard(store);
+  for(const t of ['fresh','gray','black']){
+    assert.equal(d.elements.get('tank-'+t+'-value').textContent,'NO READING');
+    assert.equal(d.elements.get('tank-'+t+'-meter').getAttribute('aria-valuenow'),undefined);
+  }
+  d.elements.get('tank-fresh').value='75';
+  d.elements.get('tank-fresh').dispatch('input');
+  d.elements.get('tank-gray').value='25';
+  d.elements.get('tank-gray').dispatch('input');
+  assert.equal(d.elements.get('tank-fresh-value').textContent,'MANUAL 75%');
+  assert.equal(d.elements.get('tank-fresh-fill').style.width,'75%');
+  assert.equal(d.elements.get('tank-gray-meter').getAttribute('aria-valuenow'),'25');
+  assert.equal(d.elements.get('tank-black-value').textContent,'NO READING');
+  assert.match(store.get('shady-lake-systems-v1'),/"fresh":75/);
+  const reloaded=dashboard(store);
+  assert.equal(reloaded.elements.get('tank-fresh-value').textContent,'MANUAL 75%');
+  assert.equal(reloaded.elements.get('tank-black-value').textContent,'NO READING');
+  reloaded.elements.get('tank-reset').dispatch('click');
+  assert.equal(reloaded.elements.get('tank-fresh-value').textContent,'NO READING');
+  assert.equal(reloaded.elements.get('tank-gray-value').textContent,'NO READING');
+});
+
+test('lounge slide buttons only toggle the local demo, never control a motor', () => {
+  const store=new Map();
+  const d=dashboard(store);
+  assert.match(d.elements.get('lounge-slide-status').textContent,/DEMO POSITION: IN/);
+  assert.match(html,/NO MOTOR CONNECTED/);
+  d.elements.get('lounge-slide-out').dispatch('click');
+  assert.match(d.elements.get('lounge-slide-status').textContent,/DEMO POSITION: OUT/);
+  assert.match(d.elements.get('lounge-slide-status').textContent,/Actual slide position unknown/);
+  assert.equal(d.elements.get('lounge-slide-fill').style.width,'100%');
+  assert.equal(d.elements.get('lounge-slide-out').getAttribute('aria-pressed'),'true');
+  const reloaded=dashboard(store);
+  assert.match(reloaded.elements.get('lounge-slide-status').textContent,/DEMO POSITION: OUT/);
+  reloaded.elements.get('lounge-slide-in').dispatch('click');
+  assert.equal(reloaded.elements.get('lounge-slide-fill').style.width,'0%');
+  assert.equal(reloaded.elements.get('lounge-slide-in').getAttribute('aria-pressed'),'true');
 });
 
 test('speaker test speaks on local output and arrival requests spoken greeting', () => {
