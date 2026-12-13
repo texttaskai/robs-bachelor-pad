@@ -1,5 +1,31 @@
 # Rob's Bachelor Pad — Shady Lake
 
+## GE Stereo Edition 0.9 — Atlas launch & Jayco systems
+
+**Scope:** Public dashboard control surface only. The approved GE Stereo 0.3 archive and Lenovo-tested 0.6 baseline remain unchanged. The native Android Hey Atlas model and microphone debugging are **paused**, not deleted.
+
+### Launch Atlas (tap-to-launch)
+
+Interior -> **LAUNCH ATLAS** opens **https://chatgpt.com/** in a new tab or Android app handler. Tap ChatGPT's Voice control there to speak. This is a reliable external conversational workaround. It does NOT automatically open the current Atlas conversation, activate Voice, inject personality, or connect through the private OpenAI API. No API key is embedded in the public dashboard. The private 0.7 API prototype remains isolated and off.
+
+### Tank levels
+
+Exterior -> **JAYCO / TANK LEVELS**: Fresh, Gray, Black water. By default every tank reads **NO READING**, because there are currently no connected sensors. The user can move an accessible range slider in 25% increments to record a *manual estimate*. Only these estimates are saved in this browser's localStorage (`shady-lake-systems-v1`); they are never represented as live physical readings. **CLEAR MANUAL ESTIMATES** resets all three to unknown. Do not use the estimates for overflow or sanitation decisions.
+
+### Lounge slide-out
+
+Interior -> Environment -> **LOUNGE / SLIDE-OUT**. Two ivory keys **SLIDE OUT** and **SLIDE IN** toggle an animated position bar between 0% and 100% in **SIMULATION ONLY**. The display explicitly says that the actual mechanical slide position is unknown and that no motor, sensors, or switches are connected. The demo remembers the selected visual position locally. This does not operate physical equipment.
+
+For future motor integration, identify the slide mechanism and switches on the 2000 Jayco Eagle, inspect electrical/wiring and current draw, verify clearances both inside and outside, and retain a supervised hold-to-run/dead-man control with independent limit/interlock and immediate stop mechanisms before touching hardware. Never wire this demo's toggle directly to a slide motor or relay.
+
+### Acceptance
+
+- Tests enforce unknown-as-default tank displays, manual values, reset, persistence, and simulation-only slide buttons.
+- Tests assert a real external Atlas launch link, no exposed API key, and preserved media/CSP safety boundaries.
+- Live Railway is pinned to this release branch only after tests. No OA or TexttASKAI production changes.
+
+---
+
 ## GE Stereo Edition 0.6 — Lenovo microphone check
 
 This is a **consent-based microphone loopback test**. It does not connect to the OpenAI API and does not talk to any AI agent. It is a rehearsal for later two- or three-tablet voice stations.
