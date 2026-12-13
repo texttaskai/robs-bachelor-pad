@@ -194,6 +194,13 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 @media(max-width:390px){
  .scene-row.interior-keys{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* GE Stereo 0.5: small speaker-test controls, still ivory hardware. */
+.atlas-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
+.atlas-actions button{min-width:112px;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+#voice-label{max-width:360px;line-height:1.4}
+@media(max-width:920px){.atlas-actions{width:100%;justify-content:flex-start}}
+@media(max-width:560px){.atlas-actions{width:100%}.atlas-actions button{flex:1;min-width:0;padding:9px 7px}}
 </style>
 </head>
 <body>
@@ -229,8 +236,8 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
    <div class="control"><div><b>Living room LEDs</b><p>Soft light, no harsh edges</p></div><span class="number" id="interior-value">65%</span></div>
    <div class="rotary-unit"><div class="dial-surround" aria-hidden="true"></div><div class="rotary-knob" id="interior-dial" role="slider" tabindex="0" data-rotary="inside" aria-label="Living room LED brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" aria-valuetext="65 percent"><span class="dial-face"><span class="dial-pointer"></span></span></div><div class="dial-markings"><span>MIN</span><span>LED LEVEL</span><span>MAX</span></div></div>
    <div class="atlas">
-    <div><span class="micro">ATLAS / WELCOME CHANNEL</span><h3>A little personality goes a long way.</h3><p>Simulated greeting · Voice connection comes later</p></div>
-    <button id="arrival">Try arrival</button>
+    <div><span class="micro">ATLAS / VOICE CHANNEL</span><h3>Welcome home, Shady Lake.</h3><p id="voice-label" role="status">Test your tablet speaker or paired Bluetooth audio.</p></div>
+    <div class="atlas-actions"><button id="speak-test" type="button">Test speaker</button><button id="arrival" type="button">Try arrival + voice</button></div>
    </div>
   </div>
   <div class="panel">
@@ -271,7 +278,7 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 </section>
 </div>
 <footer class="footer">
- <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.4</span>
+ <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.5</span>
  <span id="event" role="status" aria-live="polite">Ready for a little fun.</span>
  <span class="demo-label">SIMULATION ONLY • NO LIVE DEVICE CONTROL</span>
 </footer>
@@ -314,7 +321,40 @@ document.getElementById('pathway').addEventListener('click',function(){state.pat
 var overlay=document.getElementById('overlay'),lastFocus=null;
 function message(kicker,title,copy){lastFocus=document.activeElement;document.getElementById('dialog-kicker').textContent=kicker;document.getElementById('dialog-title').textContent=title;document.getElementById('dialog-copy').textContent=copy;overlay.hidden=false;document.getElementById('dismiss').focus();}
 function dismiss(){overlay.hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
-document.getElementById('arrival').addEventListener('click',function(){message('ATLAS / ARRIVAL DEMO','Welcome back to Shady Lake.','Your favorite seat is waiting. The Donald may have other plans. This is a scripted greeting; no AI or Bluetooth output is connected yet.');note('Arrival event simulated.');});
+// Native browser speech synthesis. Audio plays on THIS device's selected output
+// (tablet speaker or Bluetooth output paired to the tablet, not a remote laptop).
+var voiceLabel=document.getElementById('voice-label');
+function speakScript(lines){
+  if(typeof window==='undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance==='undefined'){
+    voiceLabel.textContent='Voice unavailable in this browser. Try Chrome or Android text-to-speech settings.';
+    note('Voice is unavailable here; the visual demo still works.');
+    return false;
+  }
+  try{
+    var synth=window.speechSynthesis;
+    synth.cancel();
+    var u=new SpeechSynthesisUtterance(lines);
+    u.lang='en-US';u.rate=0.93;u.pitch=0.96;u.volume=1;
+    u.onstart=function(){voiceLabel.textContent='ATLAS SPEAKING / DEVICE AUDIO';};
+    u.onend=function(){voiceLabel.textContent='Voice test complete · This is scripted speech, not live AI.';};
+    u.onerror=function(){voiceLabel.textContent='Audio did not play. Check media volume, Bluetooth output and TTS voices.';note('Voice test failed; check this device’s speech service.');};
+    voiceLabel.textContent='Voice requested…';
+    synth.speak(u);
+    return true;
+  }catch(err){
+    voiceLabel.textContent='Voice startup failed. Check browser and speech settings.';
+    note('Voice failed to start. '+(err&&err.name?err.name:''));
+    return false;
+  }
+}
+document.getElementById('speak-test').addEventListener('click',function(){
+  speakScript('Shady Lake speaker check. Testing, one, two, three. If you can hear me, the Bluetooth audio path is working. The Donald approves.');
+});
+document.getElementById('arrival').addEventListener('click',function(){
+  message('ATLAS / ARRIVAL DEMO','Welcome back to Shady Lake.','Your favorite seat is waiting. The Donald may have other plans. The spoken greeting is scripted by your browser; a live AI voice is not connected yet.');
+  speakScript('Welcome home to Shady Lake. The lights are ready to set the mood. And I believe the Donald has already claimed your favorite seat.');
+  note('Arrival greeting simulated. Spoken audio uses this device’s output.');
+});
 var ringTimeout;
 function resetDoorMonitor(){var glass=document.getElementById('door-glass');glass.classList.remove('is-ringing');document.getElementById('door-monitor-status').textContent='CAMERA OFFLINE';document.getElementById('door-monitor-title').textContent='NO VIDEO SIGNAL';document.getElementById('door-monitor-copy').textContent='Ready for doorbell integration';}
 function simulateDoorbell(showDialog){clearTimeout(ringTimeout);document.getElementById('door-glass').classList.add('is-ringing');document.getElementById('door-monitor-status').textContent='RINGING · DEMO';document.getElementById('door-monitor-title').textContent='VISITOR AT DOOR';document.getElementById('door-monitor-copy').textContent='Simulated ring · No live camera feed';note('Doorbell ring simulated. No camera connected.');if(showDialog)message('DOORBELL / DEMO','Ding dong.','Someone is at the front door. This is a test notification only; no real doorbell or camera is connected.');ringTimeout=setTimeout(resetDoorMonitor,9000);}
