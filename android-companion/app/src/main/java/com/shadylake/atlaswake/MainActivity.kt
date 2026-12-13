@@ -77,6 +77,8 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFY)
+            status.text = "Allow visible wake-listener notification to arm."
+            return
         }
         // Must be called while this Activity is visible; Android 14+ blocks background starts.
         startForegroundService(Intent(this, WakeService::class.java).apply {
@@ -91,6 +93,9 @@ class MainActivity : Activity() {
         if (requestCode == REQUEST_MIC) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) tryArm()
             else status.text = "Mic permission denied. Listening OFF."
+        } else if (requestCode == REQUEST_NOTIFY) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) tryArm()
+            else status.text = "Notification permission denied. Wake listener stays OFF."
         }
     }
     override fun onStart() {
