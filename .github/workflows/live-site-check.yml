@@ -10,19 +10,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Confirm live GE Stereo Edition 0.4
+      - name: Confirm 0.6 microphone test controls on the actual site
+        shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --retry 3 --retry-delay 2             --output /tmp/shady-lake.html             https://shady-lake-demo-production.up.railway.app/
-          grep -q 'SHADY' /tmp/shady-lake.html
-          grep -q 'doorbell-indoor' /tmp/shady-lake.html
-          grep -q 'data-scene="date"' /tmp/shady-lake.html
-          grep -q 'GE STEREO EDITION 0.4' /tmp/shady-lake.html
-          echo "Live Bachelor Pad 0.4 with Date Night: PASS"
-      - name: Confirm live health version
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 2 \
+            --dump-header /tmp/shady-headers \
+            --output /tmp/shady-page \
+            https://shady-lake-demo-production.up.railway.app/
+          grep -Fq 'GE STEREO EDITION 0.6' /tmp/shady-page
+          grep -Fq 'id="mic-record"' /tmp/shady-page
+          grep -Fq 'id="mic-play"' /tmp/shady-page
+          grep -Fq 'id="doorbell-indoor"' /tmp/shady-page
+          grep -Fq 'data-scene="date"' /tmp/shady-page
+          grep -Fq 'microphone=(self)' /tmp/shady-headers
+          grep -Fq "media-src 'self' blob:" /tmp/shady-headers
+          grep -Fq "connect-src 'none'" /tmp/shady-headers
+          echo 'Public GE Stereo 0.6 mic loopback: PASS'
+      - name: Confirm healthy 0.6 server
+        shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --retry 3 --retry-delay 2             --output /tmp/shady-lake-health.json             https://shady-lake-demo-production.up.railway.app/healthz
-          grep -q '"status":"ok"' /tmp/shady-lake-health.json
-          grep -q '"version":"0.4.0"' /tmp/shady-lake-health.json
-          echo "Live Bachelor Pad 0.4 health: PASS"
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 2 \
+            --output /tmp/shady-health \
+            https://shady-lake-demo-production.up.railway.app/healthz
+          grep -Fq '"status":"ok"' /tmp/shady-health
+          grep -Fq '"version":"0.6.0"' /tmp/shady-health
+          echo 'Live 0.6 health: PASS'
