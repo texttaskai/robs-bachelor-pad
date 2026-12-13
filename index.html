@@ -482,7 +482,7 @@ var atlasAuthorized=false,atlasAccessCode='',atlasBusy=false,atlasHistory=[];
 
 async function checkAtlasGateway(token){
   var headers=token?{'X-Atlas-Access':token}:{};
-  var response=await fetch('/api/atlas/status',{headers:headers,cache:'no-store'});
+  var response=await fetch('/api/atlas/status',{method:'POST',headers:headers,cache:'no-store'});
   if(!response.ok)throw Error('gateway_unavailable');
   return response.json();
 }
