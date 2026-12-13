@@ -1,5 +1,22 @@
 # Rob's Bachelor Pad — Shady Lake
 
+## GE Stereo Edition 0.6 — Lenovo microphone check
+
+This is a **consent-based microphone loopback test**. It does not connect to the OpenAI API and does not talk to any AI agent. It is a rehearsal for later two- or three-tablet voice stations.
+
+1. Open the HTTPS Shady Lake demo **on the Lenovo tablet**.
+2. Go to **Interior** and tap **Record 5 sec**. The browser requests microphone permission only after your tap. Allow the microphone.
+3. Say something short. Recording ends after five seconds, or immediately if you tap **Stop recording**.
+4. Tap **Play recording** to hear your voice through the tablet's selected audio output, including Bluetooth if paired.
+5. The audio exists in browser memory only. It is never uploaded, saved to a file, retained across refreshes, or forwarded to an API. A new recording discards the old clip.
+
+**Privacy boundary:** The server explicitly allows microphone access for its own secure origin, and allows local `blob:` playback. Network connections remain blocked by Content Security Policy. There is no wake word or background listening. Closing the page stops recording.
+
+**Note on location:** If the speaker is paired to the *laptop* rather than the Lenovo, the tablet's browser will not send this local recording there; use the tablet speaker or pair the Bluetooth speaker with the tablet for this test.
+
+**Release discipline:** `release/ge-stereo-0.3` and `archive/approved-ge-stereo-0.3` remain untouched. Edition 0.6 is a separate test build until validated on the tablet.
+
+
 ## GE Stereo Edition 0.5 — Tablet speaker/Bluetooth test
 
 The Interior panel now has **Test Speaker** and **Try Arrival + Voice**. These use the browser's built-in text-to-speech and play **through the device where the webpage is open**. This does *not* create a live AI chat or send audio to another machine.
