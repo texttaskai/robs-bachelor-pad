@@ -1,7 +1,8 @@
-// Bachelor Pad 0.6 — dependency-free demo server.
+// Bachelor Pad 0.7 — dependency-free demo server.
 // Bound to loopback by default. No real device endpoints, AI, audio, or credentials.
 import http from 'node:http';
 import { createHash } from 'node:crypto';
+import { handleVoiceRoute } from './atlas-voice.mjs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,12 +17,6 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) {
 }
 
 const server = http.createServer(async (req, res) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', 'Allow': 'GET, HEAD', 'Cache-Control': 'no-store' });
-    res.end('Method not allowed');
-    return;
-  }
-
   // Railway and other reverse proxies may send query strings or absolute-form URLs.
   // Resolve the pathname explicitly while still serving only approved routes.
   let pathname;
@@ -30,13 +25,19 @@ const server = http.createServer(async (req, res) => {
   } catch {
     pathname = '';
   }
+  if (await handleVoiceRoute(req, res, pathname)) return;
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', 'Allow': 'GET, HEAD', 'Cache-Control': 'no-store' });
+    res.end('Method not allowed');
+    return;
+  }
   if (pathname === '/healthz') {
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff'
     });
-    res.end(req.method === 'HEAD' ? undefined : '{"status":"ok","app":"bachelor-pad","version":"0.6.0"}');
+    res.end(req.method === 'HEAD' ? undefined : '{"status":"ok","app":"bachelor-pad","version":"0.7.0"}');
     return;
   }
   if (pathname !== '/' && pathname !== '/index.html') {
@@ -61,7 +62,7 @@ const server = http.createServer(async (req, res) => {
       "style-src 'unsafe-inline'",
       "img-src 'self' data:",
       "media-src 'self' blob:",
-      "connect-src 'none'",
+      "connect-src 'self'",
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
@@ -89,7 +90,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(port, host, () => {
   const actualPort = server.address().port;
-  console.log("Bachelor Pad 0.6 — http://" + host + ':' + actualPort);
+  console.log("Bachelor Pad 0.7 — http://" + host + ':' + actualPort);
   console.log('Local simulation only: no devices, no API keys, no real doorbell video.');
   if (host === '0.0.0.0' || host === '::') {
     console.log('NETWORK LISTEN ENABLED: allow access only from a trusted, private network.');
