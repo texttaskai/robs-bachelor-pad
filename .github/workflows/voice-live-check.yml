@@ -1,0 +1,24 @@
+name: Shady Lake voice button live probe
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public voice-test HTML (no actual microphone or audio access)
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL=https://shady-lake-demo-production.up.railway.app/
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 2 -D /tmp/headers -o /tmp/page "$URL"
+          grep -Fq 'id="speak-test"' /tmp/page
+          grep -Fq 'Try arrival + voice' /tmp/page
+          grep -Fq 'SpeechSynthesisUtterance' /tmp/page
+          grep -Fq 'data-scene="date"' /tmp/page
+          grep -iq 'content-security-policy:' /tmp/headers
+          curl --fail --silent --show-error --location "$URL"healthz | grep -Fq '"status":"ok"'
+          echo 'LIVE VOICE TEST BUTTONS: PASS'
