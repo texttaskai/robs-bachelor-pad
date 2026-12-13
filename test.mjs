@@ -227,6 +227,9 @@ test('local server serves only approved page with locked-down headers', async ()
     assert.match(await response.text(), /SHADY/);
     assert.match(response.headers.get('content-security-policy'), /script-src 'sha256-[^']+'/);
     assert.match(response.headers.get('content-security-policy'), /connect-src 'none'/);
+    assert.match(response.headers.get('content-security-policy'), /media-src 'self' blob:/);
+    assert.match(response.headers.get('permissions-policy'), /microphone=\(self\)/);
+    assert.match(response.headers.get('permissions-policy'), /camera=\(\)/);
     assert.equal(response.headers.get('x-frame-options'), 'DENY');
     assert.equal(response.headers.get('cache-control'), 'no-store, max-age=0');
     assert.equal((await fetch(base + '/', { method: 'HEAD' })).status, 200);
