@@ -26,6 +26,8 @@ class WakeService : Service() {
     private var detector: OpenWakeWord? = null
     private var armed = false
     private var lastWakeAt = 0L
+    private var threshold = 0.60f
+    private var wakeCount = 0
     private val rearm = Runnable { if (armed) startListening() }
     // Lab limit: always stop standby mic after 15 minutes unless user explicitly re-arms.
     private val labTimeout = Runnable { status("Lab listening window completed; mic OFF."); stopSelf() }
@@ -36,7 +38,15 @@ class WakeService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (intent?.action != ACTION_ARM || armed) return START_NOT_STICKY
+        if (intent?.action != ACTION_ARM) return START_NOT_STICKY
+        if (armed) {
+            status("Already armed at threshold " + threshold + ". Press STOP before switching modes.")
+            return START_NOT_STICKY
+        }
+        val requestedThreshold = intent.getFloatExtra(EXTRA_THRESHOLD, 0.60f)
+        // Only two explicit, labelled lab settings. Arbitrary remote values are ignored.
+        threshold = if (requestedThreshold == 0.20f) 0.20f else 0.60f
+        wakeCount = 0
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
             !ModelIntegrity.isVerified(assets)) {
             status("Not armed: microphone permission denied or lab model hash not verified.")
@@ -54,11 +64,12 @@ class WakeService : Service() {
             handler.postDelayed(labTimeout, 15L * 60L * 1000L)
             detector = OpenWakeWord.Builder(applicationContext)
                 .setModelAsset("hey_atlas.onnx")
-                .setThreshold(0.60f)
+.setThreshold(threshold)
                 .setDebounceMs(3500L)
                 .build()
             startListening()
-            status("Local microphone ON • say Hey Atlas")
+            status("Wake listener armed at threshold " + threshold +
+                " • say Hey Atlas. Detection pipeline not yet field-verified.")
         } catch (_: Exception) {
             status("Detector failed to start; mic OFF. No cloud fallback.")
             stopSelf()
@@ -74,9 +85,12 @@ class WakeService : Service() {
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastWakeAt < 3500L) return@start
                 lastWakeAt = now
+                wakeCount++
                 detector?.stop()
                 handler.removeCallbacks(rearm)
-                status("HEY ATLAS heard on-device! Confidence " + score + ". Voice session not attached yet.")
+                status("HEY ATLAS DETECTED #" + wakeCount + " • score " +
+                    "%.3f".format(score) + " • threshold " + threshold +
+                    ". Local-only: no conversation handoff.")
                 getSystemService(NotificationManager::class.java)
                     .notify(ID, notification("Hey Atlas detected • local wake test"))
                 handler.postDelayed(rearm, 4500L)
@@ -125,6 +139,7 @@ class WakeService : Service() {
         const val ACTION_STOP = "com.shadylake.atlaswake.STOP"
         const val ACTION_STATUS = "com.shadylake.atlaswake.STATUS"
         const val EXTRA_STATUS = "status"
+        const val EXTRA_THRESHOLD = "threshold"
         private const val CHANNEL = "shady-lake-wake"
         private const val ID = 802
     }
