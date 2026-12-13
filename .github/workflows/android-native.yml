@@ -2,7 +2,16 @@ name: Shady Lake Android wake companion
 on:
   push:
     branches: [feature/atlas-native-wake-0.8]
+    paths:
+      - '.github/workflows/android-native.yml'
+      - 'android-companion/app/**'
+      - 'android-companion/build.gradle.kts'
+      - 'android-companion/settings.gradle.kts'
+      - 'android-companion/gradle.properties'
   workflow_dispatch:
+concurrency:
+  group: shady-android-native-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -36,4 +45,18 @@ jobs:
           fi
       - name: Compile debug APK (wake detection remains disabled until verified model is installed)
         working-directory: android-companion
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle :app:assembleDebug --no-daemon --stacktrace --max-workers=2 2>&1 | tee /tmp/atlas-gradle.log; then
+              echo "Native compilation PASSED"
+              exit 0
+            fi
+            if ! grep -Eq '429|Too Many Requests|503|Service Unavailable' /tmp/atlas-gradle.log; then
+              echo "Compilation failed for a nontransient reason; not retrying."
+              exit 1
+            fi
+            echo "Dependency server throttled build, transient retry $attempt"
+            sleep $((attempt * 5))
+          done
+          exit 1
