@@ -27,6 +27,8 @@ class WakeService : Service() {
     private var armed = false
     private var lastWakeAt = 0L
     private val rearm = Runnable { if (armed) startListening() }
+    // Lab limit: always stop standby mic after 15 minutes unless user explicitly re-arms.
+    private val labTimeout = Runnable { status("Lab listening window completed; mic OFF."); stopSelf() }
 
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -49,6 +51,7 @@ class WakeService : Service() {
                 startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             else startForeground(ID, n)
             armed = true
+            handler.postDelayed(labTimeout, 15L * 60L * 1000L)
             detector = OpenWakeWord.Builder(applicationContext)
                 .setModelAsset("hey_atlas.onnx")
                 .setThreshold(0.60f)
@@ -110,6 +113,7 @@ class WakeService : Service() {
     override fun onDestroy() {
         armed = false
         handler.removeCallbacks(rearm)
+        handler.removeCallbacks(labTimeout)
         try { detector?.stop() } catch (_: Exception) {}
         try { detector?.release() } catch (_: Exception) {}
         detector = null
