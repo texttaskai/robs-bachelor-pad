@@ -1,7 +1,7 @@
 name: Bachelor Pad release checks
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/atlas-conversation-0.7']
   pull_request:
 permissions:
   contents: read
@@ -15,4 +15,4 @@ jobs:
         with:
           node-version: '24'
       - name: Syntax and behavior regression checks
-        run: node --test test.mjs
+        run: node --test test.mjs atlas-voice.test.mjs
