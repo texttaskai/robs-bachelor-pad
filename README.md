@@ -1,5 +1,18 @@
 # Rob's Bachelor Pad — Shady Lake
 
+## GE Stereo Edition 0.5 — Tablet speaker/Bluetooth test
+
+The Interior panel now has **Test Speaker** and **Try Arrival + Voice**. These use the browser's built-in text-to-speech and play **through the device where the webpage is open**. This does *not* create a live AI chat or send audio to another machine.
+
+**Fast path tonight:** pair your Bluetooth speaker with the Lenovo tablet itself (Android Settings → Connected devices / Bluetooth), confirm regular audio works, then open the dashboard on the tablet and tap **Test Speaker**. If you hear the Shady Lake greeting, tap **Try Arrival + Voice**.
+
+If your speaker is paired to the Windows laptop instead, open the dashboard **on the laptop** to hear its browser's voice through that Bluetooth speaker. Opening the dashboard on the tablet does not automatically route audio to the laptop.
+
+If no voice plays, raise media volume, verify Android Text-to-Speech output/installed voice, and try Chrome. Browser and TTS availability vary. Keep the prototype private when real devices are eventually introduced.
+
+For an actual *conversation* with Atlas tonight, use ChatGPT Voice on the tablet separately from this scripted dashboard demonstration. That requires the tablet's microphone permissions and an audio output; the dashboard is not yet a conversational AI client.
+
+
 ## GE Stereo Edition 0.4 — live simulation demo
 
 The 0.4 candidate adds a **fourth mechanically interlocked interior punch key: Date Night**. Pressing it sets the simulated living-room LED level to 32%, updates the scene dial/status, and releases whichever previous key was selected. It remains selected after refresh in that browser. No real lights, music, cameras, speakers, or connected services are activated.
