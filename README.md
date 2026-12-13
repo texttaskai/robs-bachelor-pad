@@ -1,5 +1,48 @@
 # Rob's Bachelor Pad — Shady Lake
 
+## Atlas 0.7 — Private Conversational Lab
+
+**Status:** Code and deterministic tests passed. NOT enabled for real OpenAI calls; NOT released on the public demo.
+
+The path is: Lenovo microphone -> opt-in five-second recording -> authenticated server -> OpenAI transcription -> Responses API -> browser-spoken reply.
+
+The vintage dashboard adds Connect, Ask Atlas (recording), Clear chat, a transcript and reply display. The Atlas voice prototype is a separate API-powered assistant, not automatically this ChatGPT conversation. No smart-home controls are available to the model.
+
+### Secure configuration (required before real conversations)
+
+All three server environment variables are required:
+
+- ATLAS_GATEWAY_ENABLED=1
+- OPENAI_API_KEY: Set only in a trusted server secret or environment, never GitHub or a browser.
+- ATLAS_ACCESS_TOKEN: A randomly generated 32+-character private access code, distinct from the API key.
+
+To generate an access code locally, run: node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+
+Never paste either credential into chat, a repository, or the dashboard source. Use a secured HTTPS origin for tablet microphone access. A laptop LAN HTTP endpoint is not sufficient for microphone access from Android Chrome.
+
+Without those settings the gateway returns disabled. To test the implementation without any credentials, run: npm test.
+
+### Security
+
+- API key stays server-side; browser access code is held in memory only, never persisted.
+- Recorded audio is sent only after an explicit Ask Atlas tap. Recording alone stays local.
+- Last six short conversation entries live only in the browser memory. The gateway stores no conversations and asks OpenAI Responses to use store:false.
+- Same-origin check, access-code verification, size cap (1.5MB), request/time limits, and fail-closed defaults. Configure provider spend limits and independent login/network protection before production.
+- Local push-to-talk only; not full-duplex GPT-Live, no wake-word listening, no synchronized multiple-tablet conversation, no device-control tools.
+
+### API calls
+
+- OpenAI transcription: gpt-transcribe -> /v1/audio/transcriptions.
+- Responses text: gpt-5.4-mini -> /v1/responses.
+- Spoken output: browser speech synthesis through tablet/paired Bluetooth audio.
+- Models are configurable via ATLAS_TRANSCRIBE_MODEL and ATLAS_TEXT_MODEL.
+
+### Preserved releases
+
+Archive approved GE stereo 0.3, hardened 0.3, and physical Lenovo audio/mic 0.6 releases remain unchanged. The active public demo stays on 0.6 while the 0.7 branch is developed.
+
+---
+
 ## GE Stereo Edition 0.6 — Lenovo microphone check
 
 This is a **consent-based microphone loopback test**. It does not connect to the OpenAI API and does not talk to any AI agent. It is a rehearsal for later two- or three-tablet voice stations.
