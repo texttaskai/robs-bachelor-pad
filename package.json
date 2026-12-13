@@ -1,8 +1,8 @@
 {
   "name": "robs-bachelor-pad",
-  "version": "0.6.0",
+  "version": "0.9.0",
   "private": true,
-  "description": "Shady Lake GE Stereo Edition — local simulation-only prototype",
+  "description": "GE Stereo 0.9 simulation-only interface: Atlas launcher, manual RV tank notes, lounge slide-out demo",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
