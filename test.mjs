@@ -17,6 +17,9 @@ function dashboard(sharedStorage = new Map()) {
   const elements = new Map();
   const timers = [];
   const spoken = [];
+  const capturedMicRequests = [];
+  const stoppedMicTracks = [];
+  const blobUrls = [];
   const document = { activeElement: { tagName: 'BODY' }, handlers: {} };
   function make(id, dataset = {}, label = '') {
     const listeners = {};
@@ -32,6 +35,9 @@ function dashboard(sharedStorage = new Map()) {
       getAttribute(name) { return attributes[name]; },
       querySelector() { return { textContent: label }; },
       focus() { document.activeElement = this; },
+      removeAttribute(name) { delete this[name]; },
+      pause() { this.paused = true; },
+      play() { this.played = true; return Promise.resolve(); },
       getBoundingClientRect() { return { left: 0, top: 0, width: 80, height: 80 }; },
       setPointerCapture(pointerId) { this.capture = pointerId; },
       hasPointerCapture(pointerId) { return this.capture === pointerId; },
@@ -56,16 +62,37 @@ function dashboard(sharedStorage = new Map()) {
   };
   vm.runInNewContext(script, {
     document, localStorage, Date,
-    window: { speechSynthesis: {
-      cancel() {},
-      speak(utterance) { spoken.push(utterance.text); if (utterance.onstart) utterance.onstart(); }
-    } },
+    window: {
+      addEventListener() {},
+      speechSynthesis: {
+        cancel() {},
+        speak(utterance) { spoken.push(utterance.text); if (utterance.onstart) utterance.onstart(); }
+      }
+    },
+    navigator: { mediaDevices: { async getUserMedia(config) {
+      capturedMicRequests.push(config);
+      return { getTracks() { return [{ stop() { stoppedMicTracks.push(true); } }]; } };
+    } } },
+    MediaRecorder: class {
+      constructor(stream) { this.stream = stream; this.state = 'inactive'; this.mimeType = 'audio/webm'; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        if (this.ondataavailable) this.ondataavailable({ data: new Blob(['audio'], { type: 'audio/webm' }) });
+        if (this.onstop) this.onstop();
+      }
+    },
+    Blob,
+    URL: {
+      createObjectURL(blob) { assert.ok(blob.size > 0); blobUrls.push('blob:test-recording'); return 'blob:test-recording'; },
+      revokeObjectURL(url) { blobUrls.push('revoked:' + url); }
+    },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     setTimeout: fn => { timers.push(fn); return timers.length; },
     clearTimeout: n => { if (timers[n - 1]) timers[n - 1] = null; },
     setInterval: () => 1
   }, { timeout: 1500 });
-  return { elements, groups, timers, sharedStorage, document, spoken };
+  return { elements, groups, timers, sharedStorage, document, spoken, capturedMicRequests, stoppedMicTracks, blobUrls };
 }
 
 test('approved faceplate structure and a single valid inline script', () => {
@@ -76,7 +103,7 @@ test('approved faceplate structure and a single valid inline script', () => {
   for (const expected of ['interior', 'exterior', 'doorbell-indoor', 'door-glass', 'hand-hour', 'hand-minute', 'interior-dial', 'exterior-dial']) {
     assert.ok(ids.includes(expected), 'missing ' + expected);
   }
-  assert.match(html, /GE STEREO EDITION 0\.5/);
+  assert.match(html, /GE STEREO EDITION 0\.6/);
   assert.match(html, /SIMULATION ONLY/);
   assert.doesNotMatch(html, /<script[^>]+src=/);
 });
@@ -144,6 +171,24 @@ test('speaker test speaks on local output and arrival requests spoken greeting',
   assert.equal(d.spoken.length, 2);
   assert.match(d.spoken[1], /Welcome home to Shady Lake/);
   assert.equal(d.elements.get('overlay').hidden, false);
+});
+
+test('microphone is opt-in, records only after tap, stops and replays locally', async () => {
+  const d = dashboard();
+  assert.equal(d.capturedMicRequests.length, 0, 'page load must not activate mic');
+  assert.equal(d.elements.get('mic-play').disabled, undefined, 'mock starts from HTML default');
+  d.elements.get('mic-record').dispatch('click');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(d.capturedMicRequests.length, 1);
+  assert.equal(d.capturedMicRequests[0].video, false);
+  assert.match(d.elements.get('mic-status').textContent, /Recording for up to 5 seconds/);
+  d.elements.get('mic-record').dispatch('click');
+  assert.equal(d.stoppedMicTracks.length, 1, 'microphone must release input on stop');
+  assert.equal(d.elements.get('mic-play').disabled, false);
+  assert.equal(d.elements.get('mic-audio').src, 'blob:test-recording');
+  d.elements.get('mic-play').dispatch('click');
+  assert.equal(d.elements.get('mic-audio').played, true, 'local playback requested');
+  assert.equal(d.blobUrls.length, 1, 'only local blob created');
 });
 
 test('interior doorbell rings and returns to offline after timer', () => {
