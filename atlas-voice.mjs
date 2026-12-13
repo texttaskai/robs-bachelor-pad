@@ -104,9 +104,12 @@ export async function handleVoiceRoute(req, res, pathname, {
   if (!pathname.startsWith('/api/atlas/')) return false;
   const route = pathname.slice('/api/atlas/'.length);
 
-  if (route === 'status' && req.method === 'GET') {
+  // GET only reports readiness. POST proves same-origin and bearer access, since
+  // browsers do not consistently include Origin on same-origin GET requests.
+  if (route === 'status' && (req.method === 'GET' || req.method === 'POST')) {
     const ready = configured(env);
-    const authorized = ready && validOrigin(req) && checkToken(req.headers['x-atlas-access'], env.ATLAS_ACCESS_TOKEN);
+    const authorized = req.method === 'POST' && ready && validOrigin(req) &&
+      checkToken(req.headers['x-atlas-access'], env.ATLAS_ACCESS_TOKEN);
     reply(res, 200, { version: ATLAS_VOICE_VERSION, ready, authorized, mode: 'push-to-talk' });
     return true;
   }
