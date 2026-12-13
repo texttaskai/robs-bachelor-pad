@@ -1,0 +1,47 @@
+name: Hey Atlas candidate model intake
+on:
+  push:
+    branches: [feature/atlas-native-wake-0.8]
+    paths: ['.github/workflows/hey-atlas-candidate.yml', 'android-companion/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify-bytes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download public Hey Atlas model for byte inspection only
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL=https://github.com/briankelley/atlas-voice-training/releases/download/hey_atlas-v1/hey_atlas.onnx
+          curl --fail --show-error --silent --location --retry 3 --max-time 60 "$URL" -o /tmp/hey_atlas.onnx
+          BYTES=$(wc -c < /tmp/hey_atlas.onnx)
+          echo "CANDIDATE_BYTES=$BYTES"
+          test "$BYTES" -ge 50000
+          test "$BYTES" -le 500000
+          echo 'CANDIDATE_ONNX_SHA256:'
+          sha256sum /tmp/hey_atlas.onnx
+      - name: Validate model format offline (no microphone)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip -q install 'onnx==1.19.1'
+          python - <<'PY'
+          import onnx
+          path='/tmp/hey_atlas.onnx'
+          model=onnx.load(path)
+          onnx.checker.check_model(model)
+          ins=[tuple(d.dim_value if d.HasField('dim_value') else '?' for d in i.type.tensor_type.shape.dim) for i in model.graph.input]
+          outs=[tuple(d.dim_value if d.HasField('dim_value') else '?' for d in o.type.tensor_type.shape.dim) for o in model.graph.output]
+          print('MODEL_INPUTS',ins,'MODEL_OUTPUTS',outs)
+          assert len(ins)==1 and len(outs)==1
+          assert ins[0]==(1,16,96), f'incompatible classifier input {ins[0]}'
+          assert outs[0]==(1,1), f'incompatible classifier output {outs[0]}'
+          PY
+      - name: No model is trusted yet
+        run: |
+          echo 'INTAKE ONLY. Asset must be SHA-pinned and field-tested before compiling an APK that can arm the microphone.'
+          test ! -e android-companion/app/src/main/assets/hey_atlas.onnx
