@@ -1,7 +1,7 @@
 name: Bachelor Pad release checks
 on:
   push:
-    branches: [main]
+    branches: [main, release/ge-stereo-0.9-launch-systems]
   pull_request:
 permissions:
   contents: read
