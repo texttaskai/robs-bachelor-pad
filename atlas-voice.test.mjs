@@ -47,16 +47,21 @@ test('gateway fails closed with no key and provides no API calls', async () => {
   assert.equal(calls,0);
 });
 
-test('status reveals readiness but never an API key', async()=>{
+test('status GET reports readiness only, POST verifies browser origin and code', async()=>{
   const status=await call(request('/api/atlas/status'));
   assert.equal(status.status,200);
   assert.equal(status.body.ready,true);
-  assert.equal(status.body.authorized,true);
-  assert.ok(!JSON.stringify(status.body).includes('sk-test'));
-  const wrong=await call(request('/api/atlas/status',{token:'wrong'}));
+  assert.equal(status.body.authorized,false);
+  const accepted=await call(request('/api/atlas/status',{method:'POST'}));
+  assert.equal(accepted.status,200);
+  assert.equal(accepted.body.authorized,true);
+  assert.ok(!JSON.stringify(accepted.body).includes('sk-test'));
+  const wrong=await call(request('/api/atlas/status',{method:'POST',token:'wrong'}));
   assert.equal(wrong.status,200);
   assert.equal(wrong.body.authorized,false);
-  const disabled=await call(request('/api/atlas/status'),{env:{}});
+  const crossOrigin=await call(request('/api/atlas/status',{method:'POST',headers:{origin:'https://evil.example'}}));
+  assert.equal(crossOrigin.body.authorized,false);
+  const disabled=await call(request('/api/atlas/status',{method:'POST'}),{env:{}});
   assert.equal(disabled.body.ready,false);
 });
 
