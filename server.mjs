@@ -1,4 +1,4 @@
-// Bachelor Pad 0.4 — dependency-free demo server.
+// Bachelor Pad 0.6 — dependency-free demo server.
 // Bound to loopback by default. No real device endpoints, AI, audio, or credentials.
 import http from 'node:http';
 import { createHash } from 'node:crypto';
@@ -36,7 +36,7 @@ const server = http.createServer(async (req, res) => {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff'
     });
-    res.end(req.method === 'HEAD' ? undefined : '{"status":"ok","app":"bachelor-pad","version":"0.4.0"}');
+    res.end(req.method === 'HEAD' ? undefined : '{"status":"ok","app":"bachelor-pad","version":"0.6.0"}');
     return;
   }
   if (pathname !== '/' && pathname !== '/index.html') {
@@ -60,6 +60,7 @@ const server = http.createServer(async (req, res) => {
       "script-src 'sha256-" + scriptHash + "'",
       "style-src 'unsafe-inline'",
       "img-src 'self' data:",
+      "media-src 'self' blob:",
       "connect-src 'none'",
       "object-src 'none'",
       "base-uri 'none'",
@@ -75,7 +76,7 @@ const server = http.createServer(async (req, res) => {
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'no-referrer',
-      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+      'Permissions-Policy': 'camera=(), microphone=(self), geolocation=(), payment=()',
       'X-DNS-Prefetch-Control': 'off'
     });
     res.end(req.method === 'HEAD' ? undefined : page);
@@ -88,7 +89,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(port, host, () => {
   const actualPort = server.address().port;
-  console.log("Bachelor Pad 0.4 — http://" + host + ':' + actualPort);
+  console.log("Bachelor Pad 0.6 — http://" + host + ':' + actualPort);
   console.log('Local simulation only: no devices, no API keys, no real doorbell video.');
   if (host === '0.0.0.0' || host === '::') {
     console.log('NETWORK LISTEN ENABLED: allow access only from a trusted, private network.');
