@@ -1,0 +1,42 @@
+name: Shady Lake GE Stereo 0.9 public acceptance
+on:
+  push:
+    branches: [release/ge-stereo-0.9-launch-systems]
+    paths: ['.github/workflows/stereo-0.9-live.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify deployed dashboard and unconnected hardware labels
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL=https://shady-lake-demo-production.up.railway.app/
+          curl --fail --silent --show-error --location --retry 4 --retry-delay 3 -D /tmp/headers -o /tmp/html "$URL"
+          grep -Fq 'GE STEREO EDITION 0.9' /tmp/html
+          grep -Fq 'id="launch-atlas"' /tmp/html
+          grep -Fq 'href="https://chatgpt.com/"' /tmp/html
+          grep -Fq 'id="lounge-slide-out"' /tmp/html
+          grep -Fq 'id="lounge-slide-in"' /tmp/html
+          grep -Fq 'Actual position unknown' /tmp/html
+          grep -Fq 'NO MOTOR' /tmp/html
+          grep -Fq 'id="tank-fresh"' /tmp/html
+          grep -Fq 'id="tank-gray"' /tmp/html
+          grep -Fq 'id="tank-black"' /tmp/html
+          grep -Fq 'NO READING' /tmp/html
+          grep -Fq 'NO SENSORS' /tmp/html
+          grep -iq 'content-security-policy:' /tmp/headers
+          grep -Fq "connect-src 'none'" /tmp/headers
+          echo 'GE Stereo 0.9 public demo controls: PASS'
+      - name: Verify health and static serving
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 4 --retry-delay 3 -o /tmp/health https://shady-lake-demo-production.up.railway.app/healthz
+          grep -Fq '"status":"ok"' /tmp/health
+          grep -Fq '"version":"0.9.0"' /tmp/health
+          echo 'GE Stereo 0.9 health: PASS'
