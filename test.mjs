@@ -103,7 +103,7 @@ test('approved faceplate structure and a single valid inline script', () => {
   for (const expected of ['interior', 'exterior', 'doorbell-indoor', 'door-glass', 'hand-hour', 'hand-minute', 'interior-dial', 'exterior-dial']) {
     assert.ok(ids.includes(expected), 'missing ' + expected);
   }
-  assert.match(html, /GE STEREO EDITION 0\.6/);
+  assert.match(html, /GE STEREO EDITION 0\.7/);
   assert.match(html, /SIMULATION ONLY/);
   assert.doesNotMatch(html, /<script[^>]+src=/);
 });
@@ -173,6 +173,19 @@ test('speaker test speaks on local output and arrival requests spoken greeting',
   assert.equal(d.elements.get('overlay').hidden, false);
 });
 
+test('conversation gateway starts locked with no secret or microphone sent at boot', () => {
+  const d = dashboard();
+  assert.equal(d.elements.get('atlas-status').textContent, '', 'gateway is absent in simulated browser');
+  assert.equal(d.elements.get('atlas-ask').disabled, undefined, 'mock does not model HTML attributes');
+  assert.match(html, /id="atlas-access"/);
+  assert.match(html, /id="atlas-connect"/);
+  assert.match(html, /id="atlas-ask" disabled/);
+  assert.match(html, /id="atlas-transcript"/);
+  assert.match(html, /id="atlas-reply"/);
+  assert.equal(d.capturedMicRequests.length, 0);
+  assert.equal(d.spoken.length, 0);
+});
+
 test('microphone is opt-in, records only after tap, stops and replays locally', async () => {
   const d = dashboard();
   assert.equal(d.capturedMicRequests.length, 0, 'page load must not activate mic');
@@ -226,7 +239,7 @@ test('local server serves only approved page with locked-down headers', async ()
     assert.equal(response.status, 200);
     assert.match(await response.text(), /SHADY/);
     assert.match(response.headers.get('content-security-policy'), /script-src 'sha256-[^']+'/);
-    assert.match(response.headers.get('content-security-policy'), /connect-src 'none'/);
+    assert.match(response.headers.get('content-security-policy'), /connect-src 'self'/);
     assert.match(response.headers.get('content-security-policy'), /media-src 'self' blob:/);
     assert.match(response.headers.get('permissions-policy'), /microphone=\(self\)/);
     assert.match(response.headers.get('permissions-policy'), /camera=\(\)/);
