@@ -16,6 +16,7 @@ function dashboard(sharedStorage = new Map()) {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   const elements = new Map();
   const timers = [];
+  const spoken = [];
   const document = { activeElement: { tagName: 'BODY' }, handlers: {} };
   function make(id, dataset = {}, label = '') {
     const listeners = {};
@@ -55,11 +56,16 @@ function dashboard(sharedStorage = new Map()) {
   };
   vm.runInNewContext(script, {
     document, localStorage, Date,
+    window: { speechSynthesis: {
+      cancel() {},
+      speak(utterance) { spoken.push(utterance.text); if (utterance.onstart) utterance.onstart(); }
+    } },
+    SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     setTimeout: fn => { timers.push(fn); return timers.length; },
     clearTimeout: n => { if (timers[n - 1]) timers[n - 1] = null; },
     setInterval: () => 1
   }, { timeout: 1500 });
-  return { elements, groups, timers, sharedStorage, document };
+  return { elements, groups, timers, sharedStorage, document, spoken };
 }
 
 test('approved faceplate structure and a single valid inline script', () => {
@@ -70,7 +76,7 @@ test('approved faceplate structure and a single valid inline script', () => {
   for (const expected of ['interior', 'exterior', 'doorbell-indoor', 'door-glass', 'hand-hour', 'hand-minute', 'interior-dial', 'exterior-dial']) {
     assert.ok(ids.includes(expected), 'missing ' + expected);
   }
-  assert.match(html, /GE STEREO EDITION 0\.4/);
+  assert.match(html, /GE STEREO EDITION 0\.5/);
   assert.match(html, /SIMULATION ONLY/);
   assert.doesNotMatch(html, /<script[^>]+src=/);
 });
@@ -126,6 +132,18 @@ test('rotary knobs update values, preserve state and isolate arrow keys', () => 
   assert.equal(d.elements.get('interior-value').textContent, '100%');
   const reload = dashboard(store);
   assert.equal(reload.elements.get('interior-value').textContent, '100%');
+});
+
+test('speaker test speaks on local output and arrival requests spoken greeting', () => {
+  const d = dashboard();
+  d.elements.get('speak-test').dispatch('click');
+  assert.equal(d.spoken.length, 1);
+  assert.match(d.spoken[0], /Shady Lake speaker check/);
+  assert.match(d.elements.get('voice-label').textContent, /SPEAKING/);
+  d.elements.get('arrival').dispatch('click');
+  assert.equal(d.spoken.length, 2);
+  assert.match(d.spoken[1], /Welcome home to Shady Lake/);
+  assert.equal(d.elements.get('overlay').hidden, false);
 });
 
 test('interior doorbell rings and returns to offline after timer', () => {
