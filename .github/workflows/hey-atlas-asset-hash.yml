@@ -1,0 +1,21 @@
+name: Hey Atlas candidate asset hash
+on:
+  push:
+    branches: [feature/atlas-native-wake-0.8]
+    paths: ['.github/workflows/hey-atlas-asset-hash.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pin the released model bytes before any APK distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 --max-time 60 -o /tmp/hey_atlas.onnx https://github.com/briankelley/atlas-voice-training/releases/download/hey_atlas-v1/hey_atlas.onnx
+          sha256sum /tmp/hey_atlas.onnx
+          test $(wc -c </tmp/hey_atlas.onnx) -gt 50000
+          test $(wc -c </tmp/hey_atlas.onnx) -lt 500000
