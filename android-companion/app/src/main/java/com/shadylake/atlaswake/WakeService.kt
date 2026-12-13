@@ -36,8 +36,8 @@ class WakeService : Service() {
         }
         if (intent?.action != ACTION_ARM || armed) return START_NOT_STICKY
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
-            assets.list("")?.contains("hey_atlas.onnx") != true) {
-            status("Not armed: missing mic permission or real Hey Atlas model.")
+            !ModelIntegrity.isVerified(assets)) {
+            status("Not armed: microphone permission denied or lab model hash not verified.")
             stopSelf()
             return START_NOT_STICKY
         }
