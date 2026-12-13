@@ -1,0 +1,79 @@
+name: Shady Lake Hey Atlas lab APK
+on:
+  push:
+    branches: [feature/atlas-native-wake-0.8]
+    paths: ['.github/workflows/hey-atlas-lab-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-lab-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install compile platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Download and verify the exact public Hey Atlas research model
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSET=android-companion/app/src/main/assets/hey_atlas.onnx
+          curl -fLsS --retry 3 --max-time 60 -o "$ASSET" https://github.com/briankelley/atlas-voice-training/releases/download/hey_atlas-v1/hey_atlas.onnx
+          printf '%s  %s\n' ea196d0e182fad1b09fb6c58376c2a079675798688aac3766c312475cf4113e6 "$ASSET" | sha256sum --check --strict
+          test $(wc -c < "$ASSET") -ge 50000
+          test $(wc -c < "$ASSET") -le 500000
+          grep -Fq 'ea196d0e182fad1b09fb6c58376c2a079675798688aac3766c312475cf4113e6' android-companion/app/src/main/java/com/shadylake/atlaswake/ModelIntegrity.kt
+          echo 'Lab model identity and integrity check: PASS'
+      - name: Compile debug APK with checksum-pinned model
+        working-directory: android-companion
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle :app:assembleDebug --no-daemon --max-workers=2 2>&1 | tee /tmp/atlas-android-build.log; then
+              echo 'Lab APK compilation: PASS'
+              exit 0
+            fi
+            if ! grep -Eq '429|Too Many Requests|503|Service Unavailable' /tmp/atlas-android-build.log; then
+              exit 1
+            fi
+            echo 'Transient dependency throttle: retrying build'
+            sleep $((attempt * 5))
+          done
+          exit 1
+      - name: Record artifact identity (test only; not field-qualified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s android-companion/app/build/outputs/apk/debug/app-debug.apk
+          {
+            echo 'Shady Lake Atlas Wake 0.8 — unqualified lab APK'
+            echo 'Wake phrase: Hey Atlas'
+            echo 'Source: briankelley/atlas-voice-training release hey_atlas-v1'
+            echo 'Model sha256: ea196d0e182fad1b09fb6c58376c2a079675798688aac3766c312475cf4113e6'
+            echo 'Published model recall ~62%; do NOT treat as hands-free daily qualification.'
+            echo '15-minute auto-stop, visible foreground microphone notification.'
+            echo 'No network, OpenAI API, conversation handoff, or smart-home control.'
+            echo "Git source: $GITHUB_SHA"
+            sha256sum android-companion/app/build/outputs/apk/debug/app-debug.apk
+          } > android-companion/BUILD-IDENTITY.txt
+          cat android-companion/BUILD-IDENTITY.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShadyLake-HeyAtlas-0.8-LAB-APK
+          path: |
+            android-companion/app/build/outputs/apk/debug/app-debug.apk
+            android-companion/BUILD-IDENTITY.txt
+          retention-days: 3
+          if-no-files-found: error
