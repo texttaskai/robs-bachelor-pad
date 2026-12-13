@@ -43,7 +43,7 @@ function reply(res, status, data) {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Cross-Origin-Resource-Policy': 'same-origin',
-    'Access-Control-Allow-Origin': '' // intentionally no cross-origin credentials
+    'Vary': 'Origin' // no Access-Control-Allow-Origin: cross-origin requests stay blocked
   });
   res.end(json);
 }
