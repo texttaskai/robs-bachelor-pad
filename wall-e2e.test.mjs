@@ -194,6 +194,21 @@ test('real GE buttons round-trip ON, speed 1/2/3, Sleep, OFF, and ON with live r
 
     await transition(fans[2], {kind:'speed',speed:3}, state(true, 'High', 'manual'));
     assertIndicators(true, 'High', 'manual');
+
+    // A cloud failure must remove all selected buttons, not show cached High.
+    await bridgePost('/api/bridge/purifier', state(null, null, null));
+    await refresh();
+    assert.equal(control.textContent, 'POWER LOCKED');
+    assert.equal(control.disabled, true);
+    assert.equal(control.attributes['aria-pressed'], 'false');
+    assert.ok(fans.every(button => button.disabled &&
+      button.attributes['aria-pressed'] === 'false'));
+    assert.equal(sleep.attributes['aria-pressed'], 'false');
+
+    // Restored valid fresh data must unlock and select the correct fan again.
+    await bridgePost('/api/bridge/purifier', state(true, 'High', 'manual'));
+    await refresh();
+    assertIndicators(true, 'High', 'manual');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
