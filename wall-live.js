@@ -329,6 +329,7 @@
 
   function installRealControls() {
     if (!capabilities.purifierControlEnabled) return;
+    window.shadyLakePurifierLive = true;
     // Target capture listeners run before the legacy demo handlers. No demo mutation.
     const intercept = (element, intent) => element?.addEventListener('click', event => {
       event.preventDefault();
