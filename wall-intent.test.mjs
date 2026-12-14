@@ -192,6 +192,7 @@ test('fan 1/2/3 and S highlights follow fresh mode/speed readback', async () => 
   await d.poll();
   assert.deepEqual(d.fan.map(b=>b.attributes['aria-pressed']), ['false','false','true']);
   await d.poll();
+  await d.poll();
   assert.equal(d.sleep.attributes['aria-pressed'], 'true');
   assert.deepEqual(d.fan.map(b=>b.attributes['aria-pressed']), ['false','false','false']);
   assert.equal(d.purifier.attributes['aria-pressed'], 'true');
