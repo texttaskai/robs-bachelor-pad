@@ -1,0 +1,45 @@
+name: Build Shady Lake Wall 0.9.1 APK
+on:
+  push:
+    branches:
+      - feature/shady-lake-android-wall-0.9.1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify dashboard baseline
+        run: npm test
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build installable APK
+        run: gradle --no-daemon --project-dir android :app:assembleDebug
+      - name: Prepare Wall APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ShadyLake-Wall-0.9.1.apk
+      - name: Publish build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadyLake-Wall-0.9.1
+          path: ShadyLake-Wall-0.9.1.apk
+          if-no-files-found: error
+          retention-days: 30
