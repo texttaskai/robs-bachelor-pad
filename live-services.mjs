@@ -123,7 +123,9 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
 
     if (pathname === '/api/live/status' && req.method === 'GET') {
       json(res, 200, { atlasConfigured: atlasReady, purifierConfigured: bridgeReady,
-        purifierControlEnabled: controlReady, authorized: authorized(req) });
+        purifierControlEnabled: controlReady,
+        purifierControlDryRun: controlReady && env.PURIFIER_CONTROL_DRY_RUN === 'true',
+        authorized: authorized(req) });
       return true;
     }
 
