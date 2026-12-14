@@ -73,6 +73,23 @@ Independent reports have also documented Core 200S cloud/physical state propagat
 
 **Next read-only Chromebook diagnostic:** stop the lab and run `git pull --ff-only`, followed by `python local-bridges/diagnose-vesync.py --expect-fan Low` while the physical purifier remains on Low. It uses hidden VeSync login prompts, independently samples a fresh library state and direct cloud response in two separate authenticated sessions, and prints discrepancies without raw responses, credentials, device IDs, actuation, Railway calls or a local web server. Compare the cloud reports with the physical unit. If both say High while the unit is visibly/audibly Low, investigate delayed or erroneous cloud data; if the mapped library says High but direct API says Low, investigate library caching or parsing. Neither result authorizes actuation automatically.
 
+### 2026-12-14 / control-action race hardening — no physical rearm
+
+**Source review finding (not a proven cause of the original OFF event):**
+Earlier UI command construction calculated `power: !data.power` **after** a newly awaited cloud refresh. A click that displayed TURN ON could therefore become a TURN OFF request if the cloud changed in the intervening time. The control handler also had a code path in which entering the private unlock phrase could continue into a command without a distinct second button press. These are unacceptable control safety gaps regardless of whether either occurred in the owner's historical event.
+
+**Implemented three independent barriers on the development branch:**
+
+1. **Browser intent snapshot:** At render time, the Power control records an explicit target and an expected current power state. The button captures both synchronously on click, before any asynchronous refresh. If the following cloud read disagrees, the command is canceled. Unlocking the wall does not constitute approval of a device action; a separate click is required.
+2. **Server compare-and-swap:** Power requests must include exactly `{kind:'power', power:<boolean>, expectedPower:<boolean>}`, with target opposite the expected state. The server rejects missing/malformed/no-op requests and any mismatched state with HTTP 409, and revalidates fresh status and bridge heartbeat after reading the HTTP request body. The original expected state is carried to the local bridge.
+3. **Pre-actuation check:** Before calling any dormant `turn_on`, `turn_off`, fan-speed, or Sleep actuator, the local Python executor requires a newly validated `getPurifierStatus` response. Power requires current cloud state to match the original expected power. Fan and Sleep require currently reported ON. Cloud failure or changed state causes **no actuation**.
+
+These checks narrow asynchronous state risks, but a VeSync cloud report still cannot independently prove the purifier's immediate physical state. Nothing in this change establishes a root cause for the earlier unexpected OFF event.
+
+**Tests:** `wall-intent.test.mjs` exercises the actual browser handler in a no-network simulated DOM, including a changing state between click and POST; `live-control.test.mjs` verifies explicit power preconditions and queue rejection; `local-bridges/test_levoit_control.py` verifies the actuator does not issue device-changing API calls if state changed. `npm test` runs Node test files serially to prevent unrelated heavy VM tests from hitting their 1.5-second per-case timeout under parallel runner load. GitHub CI and physical acceptance are separate gates.
+
+**Status:** `--real-control` remains deliberately **LOCKED OUT**. This is development branch work only; no hardware actuation, Railway production deployment, or OA execution.
+
 ## Two-way Core 200S control candidate (development only, 2026-12-14)
 
 **Separate from the accepted 0.9.1 production release.** The owner explicitly requested that the GE dashboard operate actual Core 200S power and fan speeds, not merely receive readings. The development branch now includes an **opt-in command path**, disabled unless `PURIFIER_CONTROL_ENABLED=true` AND the existing private wall access, bridge token and fresh device telemetry are all configured.
