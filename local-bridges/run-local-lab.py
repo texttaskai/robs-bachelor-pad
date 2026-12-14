@@ -99,13 +99,20 @@ async def execute_command(device, message, mapping):
     return False
 
 
+def real_control_requested(args):
+    """Default to non-actuating preview; explicit CLI opt-in required."""
+    if any(arg != "--real-control" for arg in args):
+        raise ValueError("Unknown CLI option")
+    return "--real-control" in args
+
+
 async def main():
     print("SHADY LAKE 0.9.2 | LOCAL LIVE PURIFIER LAB")
-    args = sys.argv[1:]
-    if any(arg != "--real-control" for arg in args):
+    try:
+        real_control = real_control_requested(sys.argv[1:])
+    except ValueError:
         print("Unknown argument. Use no flags for safe preview, or --real-control after acceptance.")
         return 2
-    real_control = "--real-control" in args
     print("MODE:", "REAL HARDWARE CONTROL" if real_control else "PREVIEW / NO HARDWARE COMMANDS")
     print("Private Chromebook-only test. No Railway deployment.\n")
     if not port_is_free():
