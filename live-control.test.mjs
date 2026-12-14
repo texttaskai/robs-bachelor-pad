@@ -1,0 +1,130 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createLiveRoute } from './live-services.mjs';
+
+// Tests never send traffic to hardware, VeSync, Railway, or OpenAI.
+const access = {
+  WALL_ACCESS_PASS: 'shady-lake-private-test-passphrase',
+  WALL_SESSION_KEY: 'shady-lake-private-session-key-32chars',
+  PURIFIER_BRIDGE_TOKEN: 'shady-lake-private-bridge-token-32chars'
+};
+const control = { ...access, PURIFIER_CONTROL_ENABLED: 'true' };
+const bodyHeaders = { 'Content-Type': 'application/json' };
+
+async function start(env, clock = Date.now) {
+  const route = createLiveRoute({ env, now: clock });
+  const server = createServer((req, res) =>
+    route(req, res, new URL(req.url, 'http://localhost').pathname));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return { server, base: 'http://127.0.0.1:' + server.address().port };
+}
+async function unlock(base) {
+  const response = await fetch(base + '/api/wall/login', {
+    method: 'POST', headers: bodyHeaders, body: JSON.stringify({ passphrase: access.WALL_ACCESS_PASS })
+  });
+  assert.equal(response.status, 200);
+  return response.headers.get('set-cookie').split(';')[0];
+}
+async function request(base, path, data, auth = {}, method = 'POST') {
+  return fetch(base + path, {
+    method, headers: { ...bodyHeaders, ...auth },
+    ...(data === undefined ? {} : { body: JSON.stringify(data) })
+  });
+}
+const bearer = { Authorization: 'Bearer ' + access.PURIFIER_BRIDGE_TOKEN };
+const livePayload = { power: true, pm25: null, aqi: null, fan: 'Medium', mode: 'manual', filterPercent: 73 };
+
+test('real device control is explicitly opt-in; read-only installations remain demo', async () => {
+  const { server, base } = await start(access);
+  try {
+    const cookie = await unlock(base);
+    const state = await (await fetch(base + '/api/live/status')).json();
+    assert.equal(state.purifierConfigured, true);
+    assert.equal(state.purifierControlEnabled, false);
+    assert.equal((await request(base, '/api/live/purifier/command',
+      { kind: 'power', power: false }, { Cookie: cookie })).status, 503);
+    assert.equal((await fetch(base + '/api/bridge/purifier/command', { headers: bearer })).status, 503);
+  } finally { server.close(); }
+});
+
+test('only unlocked wall can submit one strictly validated real command; bridge confirms', async () => {
+  const { server, base } = await start(control);
+  try {
+    const cookie = await unlock(base);
+    const path = '/api/live/purifier/command';
+    const power = { kind: 'power', power: false };
+    assert.equal((await request(base, path, power)).status, 401);
+    assert.equal((await request(base, path, power,
+      { Cookie: cookie, Origin: 'https://bad.example' })).status, 403);
+    assert.equal((await request(base, path, power, { Cookie: cookie })).status, 503);
+    assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
+    for (const invalid of [
+      { kind: 'toggle' }, { kind: 'speed', speed: 4 },
+      { kind: 'speed', speed: '1' }, { kind: 'power', power: 'true' },
+      { kind: 'power', power: true, metadata: 'unexpected' }
+    ]) {
+      assert.equal((await request(base, path, invalid, { Cookie: cookie })).status, 400);
+    }
+    const queued = await request(base, path, power, { Cookie: cookie });
+    assert.equal(queued.status, 202);
+    const { id, status } = await queued.json();
+    assert.equal(status, 'queued');
+    assert.match(id, /^[a-f0-9-]{36}$/);
+    assert.equal((await request(base, path, power, { Cookie: cookie })).status, 409);
+    assert.equal((await fetch(base + '/api/bridge/purifier/command')).status, 401);
+    const issued = await (await fetch(base + '/api/bridge/purifier/command', { headers: bearer })).json();
+    assert.deepEqual(issued, { status: 'command', id, kind: 'power', power: false });
+    assert.deepEqual(await (await fetch(base + '/api/bridge/purifier/command', { headers: bearer })).json(),
+      { status: 'idle' });
+    assert.equal((await request(base, '/api/bridge/purifier/ack', { id, ok: true },
+      { Authorization: 'Bearer wrong' })).status, 401);
+    assert.equal((await request(base, '/api/bridge/purifier/ack', { id: 'different', ok: true }, bearer)).status, 409);
+    assert.equal((await request(base, '/api/bridge/purifier', { ...livePayload, power: false, fan: null }, bearer)).status, 200);
+    assert.equal((await request(base, '/api/bridge/purifier/ack', { id, ok: true }, bearer)).status, 200);
+    assert.equal((await request(base, '/api/bridge/purifier/ack', { id, ok: true }, bearer)).status, 409);
+    const readback = await (await fetch(base + '/api/live/purifier', { headers: { Cookie: cookie } })).json();
+    assert.equal(readback.power, false);
+    assert.deepEqual(readback.command, { id, status: 'confirmed' });
+    assert.equal((await request(base, path, { kind:'speed', speed:2 }, { Cookie:cookie })).status, 409);
+  } finally { server.close(); }
+});
+
+test('fan speed and sleep are whitelisted and never sent without fresh on-state', async () => {
+  const { server, base } = await start(control);
+  try {
+    const cookie = await unlock(base);
+    const wall = { Cookie: cookie };
+    assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
+    const speed = await request(base, '/api/live/purifier/command', { kind:'speed', speed:3 }, wall);
+    assert.equal(speed.status, 202);
+    const cmd = await (await fetch(base + '/api/bridge/purifier/command', { headers:bearer })).json();
+    assert.equal(cmd.speed, 3);
+    assert.equal((await request(base, '/api/bridge/purifier/ack', {id:cmd.id,ok:false}, bearer)).status, 200);
+    const failed = await (await fetch(base + '/api/live/purifier', {headers:wall})).json();
+    assert.equal(failed.command.status, 'failed');
+    const sleep = await request(base, '/api/live/purifier/command', {kind:'sleep'}, wall);
+    assert.equal(sleep.status, 202);
+    const sleepCmd = await (await fetch(base + '/api/bridge/purifier/command', {headers:bearer})).json();
+    assert.equal(sleepCmd.kind, 'sleep');
+  } finally { server.close(); }
+});
+
+test('undelivered commands expire instead of running late or replaying', async () => {
+  let clock = Date.parse('2026-12-14T19:00:00Z');
+  const { server, base } = await start(control, () => clock);
+  try {
+    const cookie = await unlock(base);
+    const wall = { Cookie: cookie };
+    assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
+    const queued = await (await request(base, '/api/live/purifier/command', {kind:'power', power:false}, wall)).json();
+    clock += 31_000;
+    assert.deepEqual(await (await fetch(base + '/api/bridge/purifier/command', {headers:bearer})).json(),
+      {status:'idle'});
+    const readback = await (await fetch(base + '/api/live/purifier', { headers:wall })).json();
+    assert.deepEqual(readback.command, { id:queued.id, status:'expired' });
+    assert.equal((await request(base, '/api/bridge/purifier/ack', {id:queued.id,ok:true},bearer)).status,409);
+    clock += 181_000;
+    assert.equal((await request(base, '/api/live/purifier/command', {kind:'power',power:true},wall)).status,503);
+  } finally {server.close();}
+});
