@@ -54,9 +54,13 @@ def select_purifier(manager, expected_name):
 def normalize(device):
     """Only documented pyvesync 3.x fields; unknown sensor readings stay None."""
     state = device.state
+    # The owner's Core 200S has NO built-in PM2.5/air-quality sensor.
+    # Never borrow VeSync's home-screen outdoor air numbers as device readings.
+    model = str(getattr(device, "device_type", "")).lower().replace(" ", "")
+    is_core200s = model.startswith("core200s")
     return {
         "power": device.is_on if isinstance(device.is_on, bool) else None,
-        "pm25": numeric_or_none(getattr(state, "pm25", None), 0, 1000),
+        "pm25": None if is_core200s else numeric_or_none(getattr(state, "pm25", None), 0, 1000),
         # air_quality_level is a 1..4 rating, NOT a 0..500 EPA AQI value.
         "aqi": None,
         "filterPercent": numeric_or_none(getattr(state, "filter_life", None), 0, 100),
