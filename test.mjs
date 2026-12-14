@@ -107,7 +107,8 @@ test('approved faceplate structure and a single valid inline script', () => {
   }
   assert.match(html, /GE STEREO EDITION 0\.9\.1/);
   assert.match(html, /SIMULATION ONLY/);
-  assert.doesNotMatch(html, /<script[^>]+src=/);
+  const approvedExternalScripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(approvedExternalScripts, ['/wall-live.js'], 'only the approved same-origin integration script may load');
 });
 
 test('mechanically interlocked interior and exterior scene keys', () => {
