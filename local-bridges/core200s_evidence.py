@@ -37,27 +37,26 @@ def parse_core200s_status(response):
     power = details.get("enabled")
     if type(power) is not bool:
         raise CloudStatusUnavailable("Missing valid power field")
+    # The explicit boolean enabled field is the authority for POWER, independently
+    # of optional fan/mode fields. When the cloud is transitioning after a power
+    # change, those fields can lag or be absent. A known power state should still
+    # be operable; incomplete fan/mode must never be invented or highlighted.
     level = details.get("level")
-    mode = details.get("mode")
-    if power:
-        # A running device must have a valid, consistent mode and fan level.
-        if not _int(level, 0, 3):
-            raise CloudStatusUnavailable("Missing valid fan level")
-        if mode not in ("manual", "sleep"):
-            raise CloudStatusUnavailable("Unexpected purifier mode")
-        if mode == "manual" and level not in (1, 2, 3):
-            raise CloudStatusUnavailable("Invalid running fan level")
-    else:
-        # VeSync may clear its inactive fan level/mode when the purifier is OFF.
-        # Do not discard a proven 'enabled: false' just because these unused
-        # running-state fields are absent, zero, null, or unsupported.
-        if mode not in ("manual", "sleep"):
-            mode = None
+    raw_mode = details.get("mode")
+    mode = raw_mode if raw_mode in ("manual", "sleep") else None
+    fan = None
+    if power and mode == "sleep":
+        fan = "Sleep"
+    elif power and mode == "manual" and _int(level, 1, 3):
+        fan = {1: "Low", 2: "Medium", 3: "High"}[level]
+    elif power:
+        # Powered ON, but active fan/mode telemetry is incomplete. Keep
+        # power=True authoritative; UI must disable fan/sleep choices until
+        # a complete state arrives, and continue to allow explicit POWER OFF.
+        mode = None
 
     filter_life = details.get("filter_life")
     filter_percent = filter_life if _int(filter_life, 0, 100) else None
-    fan = None if not power else ("Sleep" if mode == "sleep" else
-                                  {1: "Low", 2: "Medium", 3: "High"}[level])
     return {
         "power": power,
         "pm25": None,
