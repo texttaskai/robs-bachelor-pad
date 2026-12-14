@@ -57,6 +57,11 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
   let command = null;
   let lastBridgeHeartbeat = null;
   const checkRate = limiter();
+  // The tablet uses a user-opted-in trusted home LAN HTTP bridge. Plain HTTP
+  // cannot set a __Host-/Secure cookie outside localhost. Keep secure cookies
+  // for ordinary loopback and use a separate cookie name for LAN mode.
+  const lanHttp = env.WALL_LAN_HTTP === 'true';
+  const wallCookieName = lanHttp ? 'slwall' : COOKIE;
   const accessEnabled = !!(env.WALL_ACCESS_PASS && env.WALL_ACCESS_PASS.length >= 16
     && env.WALL_SESSION_KEY && env.WALL_SESSION_KEY.length >= 32);
   const atlasReady = !!(accessEnabled && env.OPENAI_API_KEY
@@ -102,9 +107,9 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
   function authorized(req) {
     if (!accessEnabled) return false;
     const cookieLine = req.headers.cookie || '';
-    const item = cookieLine.split(';').map(x => x.trim()).find(x => x.startsWith(COOKIE + '='));
+    const item = cookieLine.split(';').map(x => x.trim()).find(x => x.startsWith(wallCookieName + '='));
     if (!item || item.length > 300) return false;
-    const value = item.slice((COOKIE + '=').length).split('.');
+    const value = item.slice((wallCookieName + '=').length).split('.');
     if (value.length !== 2 || !/^[0-9]{13}$/.test(value[0]) || !/^[a-f0-9]{64}$/.test(value[1])) return false;
     const expiry = Number(value[0]);
     if (expiry <= now() || expiry > now() + 8 * DAY) return false;
@@ -150,7 +155,9 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
           json(res, 401, { error: 'Access denied' }); return true;
         }
         json(res, 200, { ok: true }, {
-          'Set-Cookie': COOKIE + '=' + signedCookie() + '; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=Strict'
+          'Set-Cookie': wallCookieName + '=' + signedCookie() +
+             '; Max-Age=' + (lanHttp ? '86400' : '604800') +
+             '; Path=/; HttpOnly;' + (lanHttp ? '' : ' Secure;') + ' SameSite=Strict'
         });
       } catch { json(res, 400, { error: 'Invalid request' }); }
       return true;
