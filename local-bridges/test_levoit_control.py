@@ -1,0 +1,118 @@
+"""No-hardware checks of the Chromebook Core 200S control executor."""
+import importlib.util
+from pathlib import Path
+import unittest
+from unittest.mock import AsyncMock, patch
+
+
+def load_local_lab():
+    file_path = Path(__file__).with_name("run-local-lab.py")
+    spec = importlib.util.spec_from_file_location("shady_lake_local_lab", file_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+lab = load_local_lab()
+
+
+class FakeDevice:
+    def __init__(self):
+        self.power = True
+        self.speed = 2
+        self.mode = "manual"
+        self.fail_requests = False
+        self.calls = []
+
+    async def update(self):
+        self.calls.append(("update",))
+        return True
+
+    async def turn_on(self):
+        self.calls.append(("on",))
+        if self.fail_requests:
+            return False
+        self.power = True
+        return True
+
+    async def turn_off(self):
+        self.calls.append(("off",))
+        if self.fail_requests:
+            return False
+        self.power = False
+        return True
+
+    async def set_fan_speed(self, speed):
+        self.calls.append(("speed", speed))
+        if self.fail_requests:
+            return False
+        self.power = True
+        self.speed = speed
+        self.mode = "manual"
+        return True
+
+    async def set_sleep_mode(self):
+        self.calls.append(("sleep",))
+        if self.fail_requests:
+            return False
+        self.power = True
+        self.mode = "sleep"
+        return True
+
+
+class StubMapping:
+    @staticmethod
+    def normalize(device):
+        return {
+            "power": device.power,
+            "fan": "Sleep" if device.mode == "sleep" else
+                   {1: "Low", 2: "Medium", 3: "High"}[device.speed],
+            "mode": device.mode,
+        }
+
+
+class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
+    async def test_power_off_and_back_on_use_explicit_methods(self):
+        dev = FakeDevice()
+        self.assertTrue(await lab.execute_command(dev, {"kind": "power", "power": False}, StubMapping))
+        self.assertFalse(dev.power)
+        self.assertTrue(await lab.execute_command(dev, {"kind": "power", "power": True}, StubMapping))
+        self.assertTrue(dev.power)
+        self.assertEqual([call for call in dev.calls if call[0] != "update"], [("off",), ("on",)])
+
+    async def test_fan_speed_and_sleep_use_whitelisted_device_methods(self):
+        dev = FakeDevice()
+        self.assertTrue(await lab.execute_command(dev, {"kind": "speed", "speed": 3}, StubMapping))
+        self.assertEqual(dev.speed, 3)
+        self.assertTrue(await lab.execute_command(dev, {"kind": "sleep"}, StubMapping))
+        self.assertEqual(dev.mode, "sleep")
+
+    async def test_invalid_commands_are_never_executed(self):
+        dev = FakeDevice()
+        for bad in (
+            {"kind": "speed", "speed": 4},
+            {"kind": "speed", "speed": True},
+            {"kind": "power", "power": "true"},
+            {"kind": "toggle"},
+        ):
+            self.assertFalse(await lab.execute_command(dev, bad, StubMapping))
+        self.assertEqual(dev.calls, [])
+
+    async def test_api_rejection_does_not_count_as_confirmation(self):
+        dev = FakeDevice()
+        dev.fail_requests = True
+        self.assertFalse(await lab.execute_command(dev, {"kind": "power", "power": False}, StubMapping))
+        self.assertTrue(dev.power)
+
+    async def test_unverified_device_state_is_not_accepted_as_success(self):
+        dev = FakeDevice()
+        async def acknowledged_without_actuating(_speed):
+            return True
+        dev.set_fan_speed = acknowledged_without_actuating
+        with patch.object(lab.asyncio, "sleep", new_callable=AsyncMock):
+            self.assertFalse(await lab.execute_command(dev, {"kind": "speed", "speed": 1}, StubMapping))
+        self.assertEqual(dev.speed, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
