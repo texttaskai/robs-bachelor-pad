@@ -36,7 +36,7 @@ Owner-supplied VeSync device-list screenshot confirms **Core 200S Series**, assi
 
 **Supported first-release read-only fields:** device ON/OFF, fan speed, mode and remaining filter life when VeSync returns them. The **Core 200S has no built-in air-quality/PM2.5 sensor**. Thus the VeSync home-banner AQI and PM2.5 values (and outdoor weather/humidity) must NOT be represented as indoor purifier telemetry. For this model, the direct bridge explicitly forces PM2.5 and AQI unavailable, rather than fabricating sensor values.
 
-**Owner UI next step:** tap **Done** on VeSync selection mode, then tap the normal Core 200S device card to see its actual control/status page. No device control is to be activated in this release.
+**Owner screenshot — device-control page confirmed:** The app identifies **Core 200S Series** with **Medium** fan mode selected and the blue power icon shown. It lists **Low, Med, High, Sleep** settings. The PM2.5 number `2` is explicitly labeled **Outdoor PM2.5**, and pollen is **Low**; neither is an indoor Core 200S reading. Filter life is not visible in this screenshot and stays unknown until the live VeSync API returns it. In our read-only integration, the documented Core 200S `fan_level` 1/2/3 maps to Low/Medium/High, and Sleep overrides fan level; a powered-off unit never claims a running fan. No device control is activated by this release.
 
 ## Levoit live telemetry pathway
 
