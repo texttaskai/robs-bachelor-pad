@@ -49,6 +49,14 @@ def check_server():
     if not data.get("purifierConfigured") or not data.get("purifierControlEnabled") or data.get("atlasConfigured"):
         raise RuntimeError("Local server is not in expected purifier-only test mode.")
 
+def unavailable_state():
+    """Explicit unknown payload: never relabel a previous reading as live."""
+    return {
+        "power": None, "fan": None, "mode": None,
+        "pm25": None, "aqi": None, "filterPercent": None,
+    }
+
+
 def send_local(token, state):
     body = json.dumps(state, separators=(",", ":")).encode("utf-8")
     req = urllib.request.Request(
@@ -267,7 +275,12 @@ async def main():
                               "filter", state["filterPercent"], flush=True)
                     except Exception as exc:
                         print("DIRECT CLOUD REFRESH FAILED (" + type(exc).__name__ +
-                              "). Cached data NOT republished.", flush=True)
+                              "). Invalidating old device status.", flush=True)
+                        try:
+                            await asyncio.to_thread(send_local, token, unavailable_state())
+                        except Exception as notice_error:
+                            print("Cloud-unavailable notification failed (" +
+                                  type(notice_error).__name__ + ").", flush=True)
                     next_refresh = loop.time() + 60
                 await asyncio.sleep(2)
         finally:
