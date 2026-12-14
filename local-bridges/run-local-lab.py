@@ -5,8 +5,9 @@ After stopping the normal `npm start` server with Ctrl+C:
 
 Login details and wall passphrase are typed privately and kept in process memory.
 The Node dashboard is bound to 127.0.0.1; telemetry never goes to Railway.
-After the owner unlocks the local dashboard, its power/fan keys can command
-only the selected Core 200S. Commands are not repeated or queued while offline.
+Default is PREVIEW ONLY: inspect button-to-command routing without changing hardware.
+An explicit --real-control switch is required for physical actuation.
+Commands are not repeated or queued while offline.
 """
 import asyncio
 import getpass
@@ -100,7 +101,13 @@ async def execute_command(device, message, mapping):
 
 async def main():
     print("SHADY LAKE 0.9.2 | LOCAL LIVE PURIFIER LAB")
-    print("Private Chromebook-only test. No Railway deployment. Controls require your unlock.\n")
+    args = sys.argv[1:]
+    if any(arg != "--real-control" for arg in args):
+        print("Unknown argument. Use no flags for safe preview, or --real-control after acceptance.")
+        return 2
+    real_control = "--real-control" in args
+    print("MODE:", "REAL HARDWARE CONTROL" if real_control else "PREVIEW / NO HARDWARE COMMANDS")
+    print("Private Chromebook-only test. No Railway deployment.\n")
     if not port_is_free():
         print("Port 8787 is already in use. Stop the existing npm server with Ctrl+C first.")
         return 1
@@ -130,6 +137,7 @@ async def main():
         "WALL_SESSION_KEY": secrets.token_hex(32),
         "PURIFIER_BRIDGE_TOKEN": token,
         "PURIFIER_CONTROL_ENABLED": "true",
+        "PURIFIER_CONTROL_DRY_RUN": "false" if real_control else "true",
         "OPENAI_API_KEY": "",
         "ATLAS_INSTRUCTIONS": "",
     })
@@ -164,8 +172,11 @@ async def main():
 
             print("Open http://localhost:8787 in Chromebook Chrome, then refresh the page.")
             print("Tap LIVE DATA LOCKED in the Levoit panel and enter your chosen wall passphrase.")
-            print("Real POWER and FAN 1/2/3 buttons are now available after private unlock.")
-            print("S means Sleep. Device responses are checked before commands are confirmed.")
+            print("Power and fan keys are available after private unlock.")
+            print("DEFAULT PREVIEW: button commands are logged but NEVER sent to the purifier."
+                  if not real_control else
+                  "REAL CONTROL ARMED: button commands can change physical purifier state.")
+            print("S means Sleep. No confirmation without physical device observation.")
             print("Stop the lab with Ctrl+C. No credentials are stored on disk.\n")
 
             # Initial reading precedes all control. Loopback is the only command carrier.
@@ -190,20 +201,26 @@ async def main():
                         print("INCOMING DEVICE COMMAND:", intent, flush=True)
                         device = mapping.select_purifier(manager, "")
                         verified = False
-                        try:
-                            verified = await execute_command(device, message, mapping)
-                            state = mapping.normalize(device)
-                            await asyncio.to_thread(send_local, token, state)
-                        except Exception as exc:
-                            print("Device confirmation unavailable (" + type(exc).__name__ + ").", flush=True)
+                        if not real_control:
+                            print("PREVIEW: " + intent +
+                                  " was NOT sent to the physical purifier.", flush=True)
+                        else:
+                            try:
+                                verified = await execute_command(device, message, mapping)
+                                state = mapping.normalize(device)
+                                await asyncio.to_thread(send_local, token, state)
+                            except Exception as exc:
+                                print("Device confirmation unavailable (" + type(exc).__name__ + ").",
+                                      flush=True)
                         await asyncio.to_thread(
                             request_local, token, "/api/bridge/purifier/ack",
                             {"id": message["id"], "ok": verified}
                         )
                         print("COMMAND RESULT:", intent,
-                              "REPORTED MATCH" if verified else "NOT CONFIRMED",
-                              "| actual state:", state["power"], state["fan"],
-                              "| physical observation still required", flush=True)
+                              ("REPORTED MATCH" if verified else "NOT CONFIRMED")
+                              if real_control else "PREVIEW ONLY",
+                              "| last state:", state["power"], state["fan"],
+                              "| physical observation required for real acceptance", flush=True)
                         next_refresh = loop.time() + 60
                 except Exception as exc:
                     print("Local command channel unavailable (" + type(exc).__name__ + ").",
