@@ -506,7 +506,7 @@ function wallClick(){
     if(Ctx){wallAudio=wallAudio||new Ctx();if(wallAudio.state==='suspended')wallAudio.resume();
       var t=wallAudio.currentTime,osc=wallAudio.createOscillator(),gain=wallAudio.createGain();
       osc.type='square';osc.frequency.setValueAtTime(820,t);osc.frequency.exponentialRampToValueAtTime(220,t+.012);
-      gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.085,t+.001);
+      gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.30,t+.001);
       gain.gain.exponentialRampToValueAtTime(.0001,t+.022);osc.connect(gain);gain.connect(wallAudio.destination);osc.start(t);osc.stop(t+.024);
     }
     if(navigator.vibrate)navigator.vibrate(12);
