@@ -39,6 +39,19 @@ const server = http.createServer(async (req, res) => {
     res.end(req.method === 'HEAD' ? undefined : '{"status":"ok","app":"bachelor-pad","version":"0.9.1"}');
     return;
   }
+  if (pathname === '/manifest.webmanifest' || pathname === '/icon.svg') {
+    try {
+      const asset = await readFile(join(root, pathname.slice(1)));
+      res.writeHead(200, {
+        'Content-Type': pathname.endsWith('.svg') ? 'image/svg+xml' : 'application/manifest+json',
+        'Content-Length': asset.byteLength,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      res.end(req.method === 'HEAD' ? undefined : asset);
+    } catch { res.writeHead(500); res.end(); }
+    return;
+  }
   if (pathname !== '/' && pathname !== '/index.html') {
     console.warn('Unmatched request route', JSON.stringify({ method: req.method, url: req.url, pathname }));
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -60,6 +73,7 @@ const server = http.createServer(async (req, res) => {
       "script-src 'sha256-" + scriptHash + "'",
       "style-src 'unsafe-inline'",
       "img-src 'self' data:",
+      "manifest-src 'self'",
       "media-src 'self' blob:",
       "connect-src 'none'",
       "object-src 'none'",

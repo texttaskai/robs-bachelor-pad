@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#242c28">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="screen-orientation" content="landscape">
 <title>Rob's Bachelor Pad · Shady Lake</title>
 <style>
 :root{--ink:#242c28;--panel:#313d36;--panel2:#3e4b40;--cream:#f1e7d0;--muted:#b4baa8;--amber:#e4b06b;--orange:#b76543;--line:#667065;--deep:#161f1b;--ok:#a0be91;font-family:Trebuchet MS,Arial,sans-serif}
@@ -358,6 +361,11 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
   .tank-row{min-height:27px;margin:2px 0}
   .tanks-panel{margin-top:5px}
 }
+
+/* Wall Edition: immediate tactile response without relying on network. */
+button{touch-action:manipulation;transition:transform 65ms ease,filter 65ms ease}
+button:active,.wall-pressed{transform:translateY(2px) scale(.985);filter:brightness(.93)}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
@@ -489,6 +497,30 @@ body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),rep
 <script>
 (function(){
 'use strict';
+
+// Wall Edition tactile feedback: synthesized metal-contact click, never a device-success cue.
+var wallAudio=null;
+function wallClick(){
+  try{
+    var Ctx=window.AudioContext||window.webkitAudioContext;
+    if(Ctx){wallAudio=wallAudio||new Ctx();if(wallAudio.state==='suspended')wallAudio.resume();
+      var t=wallAudio.currentTime,osc=wallAudio.createOscillator(),gain=wallAudio.createGain();
+      osc.type='square';osc.frequency.setValueAtTime(820,t);osc.frequency.exponentialRampToValueAtTime(220,t+.012);
+      gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.085,t+.001);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.022);osc.connect(gain);gain.connect(wallAudio.destination);osc.start(t);osc.stop(t+.024);
+    }
+    if(navigator.vibrate)navigator.vibrate(12);
+  }catch(e){} // Unsupported audio/haptics must never prevent a control action.
+}
+if(document.addEventListener){
+  document.addEventListener('pointerdown',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('button');
+    if(!b||b.disabled)return;
+    wallClick();b.classList.add('wall-pressed');
+  },{passive:true});
+  ['pointerup','pointercancel'].forEach(function(name){document.addEventListener(name,function(){document.querySelectorAll('button.wall-pressed').forEach(function(b){b.classList.remove('wall-pressed');});},{passive:true});});
+}
+
 var keys={scene:'lounge',inside:65,outside:55,purifier:false,fan:1,pathway:false,outscene:'sunset'};
 var state=Object.assign({},keys);
 try{var loaded=JSON.parse(localStorage.getItem('bachelor-pad-demo-v1')||'{}');if(loaded&&typeof loaded==='object')for(var key of Object.keys(keys)){if(typeof loaded[key]===typeof keys[key])state[key]=loaded[key];}}catch(_){}
