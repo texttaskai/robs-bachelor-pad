@@ -97,6 +97,7 @@ test('fan speed and sleep are whitelisted and never sent without fresh on-state'
     const cookie = await unlock(base);
     const wall = { Cookie: cookie };
     assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
+    await fetch(base + '/api/bridge/purifier/command', { headers: bearer });
     const speed = await request(base, '/api/live/purifier/command', { kind:'speed', speed:3 }, wall);
     assert.equal(speed.status, 202);
     const cmd = await (await fetch(base + '/api/bridge/purifier/command', { headers:bearer })).json();
