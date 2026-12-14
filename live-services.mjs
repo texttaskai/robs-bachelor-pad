@@ -291,7 +291,9 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
       if (!purifier) { json(res, 200, { status: 'no_reading' }); return true; }
       const age = now() - Date.parse(purifier.observedAt);
       const control = controlReady ? commandState() : null;
-      if (age < 0 || age > LIVE_MAX_AGE_MS) {
+      const bridgeMissing = controlReady && (lastBridgeHeartbeat === null ||
+        now() < lastBridgeHeartbeat || now() - lastBridgeHeartbeat > HEARTBEAT_MAX_AGE_MS);
+      if (age < 0 || age > LIVE_MAX_AGE_MS || bridgeMissing) {
         json(res, 200, { status: 'stale', observedAt: purifier.observedAt,
           ...(controlReady ? { command: control } : {}) });
       } else {
