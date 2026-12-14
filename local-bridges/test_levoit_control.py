@@ -128,6 +128,33 @@ class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(dev.power)
         self.assertEqual([call for call in dev.calls if call[0] in ("on", "off")], [("off",), ("on",)])
 
+    async def test_realistic_off_without_mode_or_fan_rearms_turn_on(self):
+        # A powered-down Core200S may clear fan/mode; ON must remain possible.
+        dev = FakeDevice()
+        async def physical_off():
+            dev.calls.append(("off",))
+            dev.actual_power = False
+            dev.actual_speed = 0
+            dev.actual_mode = None
+            return True
+        async def physical_on():
+            dev.calls.append(("on",))
+            dev.actual_power = True
+            dev.actual_speed = 1
+            dev.actual_mode = "manual"
+            return True
+        dev.turn_off = physical_off
+        dev.turn_on = physical_on
+        self.assertTrue(await lab.execute_command(
+            dev, {"kind": "power", "power": False, "expectedPower": True}, StubMapping))
+        state_off = await lab.read_core200s_cloud(dev)
+        self.assertIs(state_off["power"], False)
+        self.assertIsNone(state_off["fan"])
+        self.assertIsNone(state_off["mode"])
+        self.assertTrue(await lab.execute_command(
+            dev, {"kind": "power", "power": True, "expectedPower": False}, StubMapping))
+        self.assertEqual([c for c in dev.calls if c[0] in ("off", "on")], [("off",), ("on",)])
+
     async def test_fan_speed_and_sleep_use_whitelisted_device_methods(self):
         dev = FakeDevice()
         self.assertTrue(await lab.execute_command(dev, {"kind": "speed", "speed": 3}, StubMapping))
