@@ -1,0 +1,26 @@
+name: GE Stereo 0.9.1 public release smoke
+on:
+  push:
+    branches: [release/ge-stereo-0.9.1-tablet-fit]
+    paths: ['.github/workflows/stereo-0.9.1-live.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify 0.9.1 public page and exact control labels
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOST=https://shady-lake-demo-production.up.railway.app
+          curl --fail --silent --show-error --location --retry 5 --retry-delay 3 --output /tmp/site --dump-header /tmp/headers "$HOST/"
+          for s in 'GE STEREO EDITION 0.9.1' 'GE Stereo 0.9.1' 'id="launch-atlas"' 'id="tank-fresh"' 'id="tank-gray"' 'id="tank-black"' 'id="lounge-slide-out"' 'id="lounge-slide-in"' '100dvh' 'NO READING' 'NO MOTOR'; do
+            grep -Fq "$s" /tmp/site || { echo "MISSING: $s"; exit 1; }
+          done
+          grep -Fq "connect-src 'none'" /tmp/headers
+          curl --fail --silent --show-error --location --retry 5 --retry-delay 3 -o /tmp/health "$HOST/healthz"
+          grep -Fq '"version":"0.9.1"' /tmp/health
+          echo 'GE Stereo 0.9.1 public site: PASS'
