@@ -119,6 +119,7 @@ test('undelivered commands expire instead of running late or replaying', async (
     const cookie = await unlock(base);
     const wall = { Cookie: cookie };
     assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
+    await fetch(base + '/api/bridge/purifier/command', { headers: bearer });
     const queued = await (await request(base, '/api/live/purifier/command', {kind:'power', power:false}, wall)).json();
     clock += 31_000;
     assert.deepEqual(await (await fetch(base + '/api/bridge/purifier/command', {headers:bearer})).json(),
