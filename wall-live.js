@@ -17,11 +17,22 @@
   const savedPurifierText = purifierLabel ? purifierLabel.textContent : '';
 
   async function jsonFetch(path, options) {
-    const res = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options });
-    let body = {};
-    try { body = await res.json(); } catch (_) {}
-    if (!res.ok) throw new Error(body.error || 'Service unavailable');
-    return body;
+    // A hung localhost request must not permanently freeze the GE controls.
+    // Node tests supply a fake fetch; real Chrome supports AbortController.
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 8000) : null;
+    try {
+      const res = await fetch(path, {
+        credentials: 'same-origin', cache: 'no-store', ...options,
+        ...(controller ? { signal: controller.signal } : {})
+      });
+      let body = {};
+      try { body = await res.json(); } catch (_) {}
+      if (!res.ok) throw new Error(body.error || 'Service unavailable');
+      return body;
+    } finally {
+      if (timeout !== null) clearTimeout(timeout);
+    }
   }
 
   function makeOverlay(title, message, actionText) {
@@ -228,7 +239,9 @@
     const pending = data?.command?.status === 'queued' || data?.command?.status === 'dispatched';
     const preview = capabilities.purifierControlDryRun;
     const powered = live && data.power === true;
-    const activeMode = powered && (data.mode === 'manual' || data.mode === 'sleep');
+    const activeMode = powered &&
+      (data.mode === 'sleep' ||
+       (data.mode === 'manual' && ['Low', 'Medium', 'High'].includes(data.fan)));
     if (purifierButton) {
       purifierButton.disabled = !live || pending || controlBusy;
       // Snapshot the expected/current and requested target power when drawing the
@@ -289,9 +302,11 @@
       syncRealControls(data);
       if (data.status !== 'live') {
         if (capabilities.purifierControlEnabled && environmentLamp) environmentLamp.textContent = 'LEVOIT / NOT LIVE';
-        purifierLabel.textContent = data.status === 'stale'
+        const unresolved = data.command?.status === 'failed' || data.command?.status === 'expired';
+        purifierLabel.textContent = (data.status === 'stale'
           ? 'LEVOIT / DATA STALE — NO LIVE READING'
-          : 'LEVOIT / NO LIVE READING';
+          : 'LEVOIT / NO LIVE READING') +
+          (unresolved ? ' • LAST COMMAND NOT VERIFIED' : '');
         return data;
       }
       const parts = ['LIVE', data.power === null ? 'POWER UNKNOWN' : (data.power ? 'ON' : 'OFF')];
