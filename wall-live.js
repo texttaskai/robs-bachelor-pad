@@ -225,9 +225,10 @@
     if (!capabilities?.purifierControlEnabled) return;
     const live = data?.status === 'live' && typeof data.power === 'boolean';
     const pending = data?.command?.status === 'queued' || data?.command?.status === 'dispatched';
+    const preview = capabilities.purifierControlDryRun;
     if (purifierButton) {
       purifierButton.disabled = !live || pending || controlBusy;
-      purifierButton.textContent = !live ? 'POWER LOCKED' : data.power ? 'TURN OFF' : 'TURN ON';
+      purifierButton.textContent = !live ? 'POWER LOCKED' : (preview ? 'PREV ' : 'TURN ') + (data.power ? 'OFF' : 'ON');
       purifierButton.setAttribute('aria-label',
         !live ? 'Real purifier control unavailable until unlocked and connected'
           : data.power ? 'Turn real Levoit purifier OFF' : 'Turn real Levoit purifier ON');
@@ -236,7 +237,7 @@
       button.disabled = !live || !data.power || pending || controlBusy;
       button.title = !live ? 'Wait for live device status'
         : !data.power ? 'Turn the purifier ON before changing speed'
-        : 'Set real Levoit fan speed to ' + button.dataset.fan;
+        : (preview ? 'Preview (no hardware action): fan ' : 'Set real Levoit fan speed to ') + button.dataset.fan;
     });
     if (sleepButton) sleepButton.disabled = !live || !data.power || pending || controlBusy;
   }
@@ -268,11 +269,13 @@
         const status = data.command?.status;
         if (status === 'queued' || status === 'dispatched') parts.unshift('COMMAND PENDING');
         if (status === 'confirmed') parts.push('COMMAND CONFIRMED');
-        if (status === 'failed' || status === 'expired') parts.unshift('COMMAND NOT CONFIRMED');
+        if (status === 'failed' || status === 'expired') parts.unshift(capabilities.purifierControlDryRun ? 'PREVIEW ONLY — NO DEVICE ACTION' : 'COMMAND NOT CONFIRMED');
         if (purifierButton) purifierButton.setAttribute('aria-pressed', String(data.power === true));
         fanButtons.forEach(b => b.setAttribute('aria-pressed', String(data.fan === ({1:'Low',2:'Medium',3:'High'})[Number(b.dataset.fan)])));
-        if (fanCaption) fanCaption.textContent = 'LIVE CONTROL • DEVICE CONFIRMATION';
-        if (environmentLamp) environmentLamp.textContent = 'LEVOIT / LIVE';
+        if (fanCaption) fanCaption.textContent = capabilities.purifierControlDryRun
+          ? 'PREVIEW ONLY • NO HARDWARE COMMANDS' : 'LIVE CONTROL • DEVICE CONFIRMATION';
+        if (environmentLamp) environmentLamp.textContent = capabilities.purifierControlDryRun
+          ? 'LEVOIT / PREVIEW' : 'LEVOIT / LIVE';
       }
       purifierLabel.textContent = parts.join(' • ');
       purifierLabel.title = 'Device data received ' + new Date(data.observedAt).toLocaleString() +
@@ -306,6 +309,7 @@
       const payload = intent.kind === 'power'
         ? { kind: 'power', power: !data.power } : intent;
       if (payload.kind === 'power' && payload.power === false
+          && !capabilities.purifierControlDryRun
           && !window.confirm('Turn the REAL Levoit Core 200S OFF?')) return;
       if (payload.kind !== 'power' && !data.power) {
         purifierLabel.textContent = 'LEVOIT / TURN POWER ON BEFORE CHANGING FAN';
@@ -316,7 +320,7 @@
         body: JSON.stringify(payload)
       });
       lastLive = { ...data, command: { id: accepted.id, status: 'queued' } };
-      purifierLabel.textContent = 'LEVOIT / ' +
+      purifierLabel.textContent = (capabilities.purifierControlDryRun ? 'PREVIEW / ' : 'LEVOIT / ') +
         (payload.kind === 'power' ? (payload.power ? 'TURNING ON' : 'TURNING OFF')
           : payload.kind === 'speed' ? 'SETTING FAN ' + payload.speed : 'SETTING SLEEP') +
         ' — COMMAND PENDING';
@@ -351,10 +355,13 @@
       intercept(sleep, { kind: 'sleep' });
       syncRealControls(null);
     }
-    if (fanCaption) fanCaption.textContent = 'REAL CONTROL • PRIVATE ACCESS';
+    if (fanCaption) fanCaption.textContent = capabilities.purifierControlDryRun
+      ? 'PREVIEW ONLY • NO HARDWARE COMMANDS' : 'REAL CONTROL • PRIVATE ACCESS';
     syncRealControls(null);
-    if (environmentLamp) environmentLamp.textContent = 'LEVOIT / PRIVATE';
-    if (footerNotice) footerNotice.textContent = 'LEVOIT REAL CONTROL • OTHER CONTROLS DEMO';
+    if (environmentLamp) environmentLamp.textContent = capabilities.purifierControlDryRun
+      ? 'LEVOIT / PREVIEW' : 'LEVOIT / PRIVATE';
+    if (footerNotice) footerNotice.textContent = capabilities.purifierControlDryRun
+      ? 'PURIFIER PREVIEW ONLY • NO DEVICE COMMANDS' : 'LEVOIT REAL CONTROL • OTHER CONTROLS DEMO';
   }
 
   async function init() {
