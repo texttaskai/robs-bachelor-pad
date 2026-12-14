@@ -1,5 +1,21 @@
 # Rob's Bachelor Pad — Shady Lake
 
+## GE Stereo 0.9.1 — Fixed Lenovo landscape dashboard
+
+**Release goal:** One landscape wall-tablet screen without vertical scrolling or hidden active controls. Do not mistake CSS `overflow:hidden` by itself for qualification: the build also runs real Chromium geometry checks confirming controls and footer are onscreen.
+
+- Applies the fixed viewport layout only in **landscape**, at CSS width >=700 px and height <=1050 px. The shell uses `100dvh` and reserves height for the head/foot.
+- Shorter header and hero. The interior/exterior panels remain two-column; no one-column stacking in landscape.
+- Preserves the GE walnut/ivory faceplate, speaker/mic test, Atlas launch, manual tank controls, LED dials, lounge slide visual simulation and doorbell demonstration.
+- Tanks are three compact horizontal mini-gauges, each retaining its manual 0–100% slider. **NO READING** still means no sensor; no values are invented.
+- For especially short landscapes (<=700px high), further tightens the dials and panels.
+- `tablet-fit-check.mjs` runs real headless Chromium at 1536x788, 1280x740, 1024x700, 1280x680 and 800x600; checks scroll dimensions and bounds of critical interactive controls in both Interior and Exterior. The JS behavior tests also run.
+- This is still a demo. Nothing drives a real lounge slide motor. No live tank-sensor input.
+- The 0.9 live deployment is preserved in its release branch for easy rollback. OA and TexttASKAI production are untouched.
+
+---
+
+
 ## GE Stereo Edition 0.9 — Atlas launch & Jayco systems
 
 **Scope:** Public dashboard control surface only. The approved GE Stereo 0.3 archive and Lenovo-tested 0.6 baseline remain unchanged. The native Android Hey Atlas model and microphone debugging are **paused**, not deleted.
