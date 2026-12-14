@@ -1,7 +1,7 @@
 // Shady Lake live integrations — isolated, fail-closed HTTP adapter.
 // No household access or OpenAI secrets are sent to unauthenticated clients.
 // Live data is volatile, read-only, and never falls back to invented readings.
-import { createHmac, createHash, timingSafeEqual } from 'node:crypto';
+import { createHmac, createHash, timingSafeEqual, randomUUID } from 'node:crypto';
 
 const COOKIE = '__Host-slwall';
 const DAY = 24 * 60 * 60 * 1000;
@@ -53,6 +53,8 @@ function textValue(value) {
 
 export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Date.now } = {}) {
   let purifier = null;
+  // Command carrier is memory-only: single in-flight command, no retries or offline queue.
+  let command = null;
   const checkRate = limiter();
   const accessEnabled = !!(env.WALL_ACCESS_PASS && env.WALL_ACCESS_PASS.length >= 16
     && env.WALL_SESSION_KEY && env.WALL_SESSION_KEY.length >= 32);
@@ -60,6 +62,24 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
     && env.ATLAS_INSTRUCTIONS && env.ATLAS_INSTRUCTIONS.length >= 80);
   const bridgeReady = !!(accessEnabled && env.PURIFIER_BRIDGE_TOKEN
     && env.PURIFIER_BRIDGE_TOKEN.length >= 32);
+  const controlReady = !!(bridgeReady && env.PURIFIER_CONTROL_ENABLED === 'true');
+  const COMMAND_TTL_MS = 30000;
+
+  function bridgeAuthorized(req, res) {
+    if (!bridgeReady) { json(res, 503, { error: 'Purifier bridge not configured' }); return false; }
+    const bearer = (req.headers.authorization || '').replace(/^Bearer /, '');
+    if (!bearer || !constantTimeEqual(bearer, env.PURIFIER_BRIDGE_TOKEN)) {
+      json(res, 401, { error: 'Unauthorized' }); return false;
+    }
+    return true;
+  }
+  function commandState() {
+    if (!command) return null;
+    if ((command.status === 'queued' || command.status === 'dispatched') && now() >= command.expiresAt) {
+      command.status = 'expired';
+    }
+    return { id: command.id, status: command.status };
+  }
 
   function cookieSignature(expiry) {
     return createHmac('sha256', env.WALL_SESSION_KEY).update('sl-wall-session:' + expiry).digest('hex');
@@ -100,7 +120,7 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
 
     if (pathname === '/api/live/status' && req.method === 'GET') {
       json(res, 200, { atlasConfigured: atlasReady, purifierConfigured: bridgeReady,
-        authorized: authorized(req) });
+        purifierControlEnabled: controlReady, authorized: authorized(req) });
       return true;
     }
 
@@ -160,11 +180,7 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
     }
 
     if (pathname === '/api/bridge/purifier' && req.method === 'POST') {
-      if (!bridgeReady) { json(res, 503, { error: 'Purifier bridge not configured' }); return true; }
-      const bearer = (req.headers.authorization || '').replace(/^Bearer /, '');
-      if (!bearer || !constantTimeEqual(bearer, env.PURIFIER_BRIDGE_TOKEN)) {
-        json(res, 401, { error: 'Unauthorized' }); return true;
-      }
+      if (!bridgeAuthorized(req, res)) return true;
       try {
         const data = await getBody(req);
         if (typeof data !== 'object' || data === null || Array.isArray(data)
@@ -186,15 +202,85 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
       return true;
     }
 
+    // Browser control requests are explicit, authenticated, same-origin and fresh-data only.
+    if (pathname === '/api/live/purifier/command' && req.method === 'POST') {
+      if (!sameOrigin(req)) { json(res, 403, { error: 'Origin denied' }); return true; }
+      if (!requireSession(req, res)) return true;
+      if (!controlReady) { json(res, 503, { error: 'Real purifier control not enabled' }); return true; }
+      const current = commandState();
+      const age = purifier ? now() - Date.parse(purifier.observedAt) : Infinity;
+      if (!purifier || age < 0 || age > LIVE_MAX_AGE_MS || purifier.power === null) {
+        json(res, 503, { error: 'Fresh device status required before control' }); return true;
+      }
+      if (current && (current.status === 'queued' || current.status === 'dispatched')) {
+        json(res, 409, { error: 'A device command is already pending' }); return true;
+      }
+      const ip = req.socket.remoteAddress || 'unknown';
+      if (!checkRate('command:' + ip, 10, 60000, now())) {
+        json(res, 429, { error: 'Control rate limit reached' }); return true;
+      }
+      try {
+        const data = await getBody(req, 512);
+        const validPower = data && !Array.isArray(data) && data.kind === 'power'
+          && typeof data.power === 'boolean' && Object.keys(data).sort().join(',') === 'kind,power';
+        const validSpeed = data && !Array.isArray(data) && data.kind === 'speed'
+          && Number.isInteger(data.speed) && data.speed >= 1 && data.speed <= 3
+          && Object.keys(data).sort().join(',') === 'kind,speed';
+        const validSleep = data && !Array.isArray(data) && data.kind === 'sleep'
+          && Object.keys(data).join(',') === 'kind';
+        if (!validPower && !validSpeed && !validSleep) {
+          json(res, 400, { error: 'Invalid Core 200S control request' }); return true;
+        }
+        if ((validSpeed || validSleep) && purifier.power !== true) {
+          json(res, 409, { error: 'Turn the purifier on before choosing a speed or sleep' }); return true;
+        }
+        command = { id: randomUUID(), status: 'queued', expiresAt: now() + COMMAND_TTL_MS,
+          kind: data.kind, ...(validPower ? { power: data.power } : {}),
+          ...(validSpeed ? { speed: data.speed } : {}) };
+        json(res, 202, { id: command.id, status: 'queued' });
+      } catch { json(res, 400, { error: 'Invalid control request' }); }
+      return true;
+    }
+
+    // Local bridge uses its bearer token to collect at most one command.
+    if (pathname === '/api/bridge/purifier/command' && req.method === 'GET') {
+      if (!controlReady) { json(res, 503, { error: 'Purifier control not enabled' }); return true; }
+      if (!bridgeAuthorized(req, res)) return true;
+      const current = commandState();
+      if (!current || current.status !== 'queued') { json(res, 200, { status: 'idle' }); return true; }
+      command.status = 'dispatched';
+      json(res, 200, { status: 'command', id: command.id, kind: command.kind,
+        ...(command.kind === 'power' ? { power: command.power } : {}),
+        ...(command.kind === 'speed' ? { speed: command.speed } : {}) });
+      return true;
+    }
+    if (pathname === '/api/bridge/purifier/ack' && req.method === 'POST') {
+      if (!controlReady) { json(res, 503, { error: 'Purifier control not enabled' }); return true; }
+      if (!bridgeAuthorized(req, res)) return true;
+      try {
+        const data = await getBody(req, 512);
+        commandState();
+        if (!data || typeof data.id !== 'string' || typeof data.ok !== 'boolean'
+            || Object.keys(data).sort().join(',') !== 'id,ok'
+            || !command || data.id !== command.id || command.status !== 'dispatched') {
+          json(res, 409, { error: 'Unknown, expired, or already resolved command' }); return true;
+        }
+        command.status = data.ok ? 'confirmed' : 'failed';
+        json(res, 200, { received: true });
+      } catch { json(res, 400, { error: 'Invalid acknowledgement' }); }
+      return true;
+    }
+
     if (pathname === '/api/live/purifier' && req.method === 'GET') {
       if (!requireSession(req, res)) return true;
       if (!bridgeReady) { json(res, 503, { status: 'not_configured' }); return true; }
       if (!purifier) { json(res, 200, { status: 'no_reading' }); return true; }
       const age = now() - Date.parse(purifier.observedAt);
-      if (age > LIVE_MAX_AGE_MS) {
-        json(res, 200, { status: 'stale', observedAt: purifier.observedAt });
+      const control = controlReady ? commandState() : null;
+      if (age < 0 || age > LIVE_MAX_AGE_MS) {
+        json(res, 200, { status: 'stale', observedAt: purifier.observedAt, command: control });
       } else {
-        json(res, 200, purifier);
+        json(res, 200, { ...purifier, command: control });
       }
       return true;
     }
