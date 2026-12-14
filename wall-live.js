@@ -13,6 +13,7 @@
   const environmentLamp = document.querySelector('#interior .panel-head .lamp');
   const footerNotice = document.querySelector('.footer .demo-label');
   let lastLive = null, controlBusy = false, sleepButton = null;
+  let refreshInFlight = null;
   const savedPurifierText = purifierLabel ? purifierLabel.textContent : '';
 
   async function jsonFetch(path, options) {
@@ -226,6 +227,8 @@
     const live = data?.status === 'live' && typeof data.power === 'boolean';
     const pending = data?.command?.status === 'queued' || data?.command?.status === 'dispatched';
     const preview = capabilities.purifierControlDryRun;
+    const powered = live && data.power === true;
+    const activeMode = powered && (data.mode === 'manual' || data.mode === 'sleep');
     if (purifierButton) {
       purifierButton.disabled = !live || pending || controlBusy;
       // Snapshot the expected/current and requested target power when drawing the
@@ -238,6 +241,8 @@
         delete purifierButton.dataset.targetPower;
       }
       purifierButton.textContent = !live ? 'POWER LOCKED' : (preview ? 'PREV ' : 'TURN ') + (data.power ? 'OFF' : 'ON');
+      purifierButton.setAttribute('aria-pressed', String(powered));
+      purifierButton.setAttribute('aria-busy', String(pending));
       purifierButton.setAttribute('aria-label',
         !live ? 'Purifier control unavailable until unlocked and connected'
           : preview ? (data.power ? 'Preview turning Levoit OFF; no hardware command'
@@ -245,15 +250,33 @@
           : data.power ? 'Turn real Levoit purifier OFF' : 'Turn real Levoit purifier ON');
     }
     fanButtons.forEach(button => {
-      button.disabled = !live || !data.power || pending || controlBusy;
+      button.disabled = !activeMode || pending || controlBusy;
+      button.setAttribute('aria-pressed', String(activeMode && data.mode === 'manual' &&
+        data.fan === ({1:'Low',2:'Medium',3:'High'})[Number(button.dataset.fan)]));
+      button.setAttribute('aria-busy', String(pending));
       button.title = !live ? 'Wait for live device status'
         : !data.power ? 'Turn the purifier ON before changing speed'
         : (preview ? 'Preview (no hardware action): fan ' : 'Set real Levoit fan speed to ') + button.dataset.fan;
     });
-    if (sleepButton) sleepButton.disabled = !live || !data.power || pending || controlBusy;
+    if (sleepButton) {
+      sleepButton.disabled = !activeMode || pending || controlBusy;
+      sleepButton.setAttribute('aria-pressed', String(activeMode && data.mode === 'sleep'));
+      sleepButton.setAttribute('aria-busy', String(pending));
+    }
   }
 
+  // Single-flight polling: a slow older response cannot overwrite a newer
+  // command readback and revert the GE POWER/FAN/SLEEP indicators.
   async function refreshPurifier() {
+    if (refreshInFlight) return refreshInFlight;
+    const task = refreshPurifierOnce();
+    refreshInFlight = task;
+    try { return await task; } finally {
+      if (refreshInFlight === task) refreshInFlight = null;
+    }
+  }
+
+  async function refreshPurifierOnce() {
     if (!purifierLabel || !capabilities || !capabilities.purifierConfigured) return null;
     if (!capabilities.authorized) {
       purifierLabel.textContent = 'LIVE DATA LOCKED / TAP TO UNLOCK';
@@ -281,9 +304,7 @@
         if (status === 'queued' || status === 'dispatched') parts.unshift('COMMAND PENDING');
         if (status === 'confirmed') parts.push('FRESH CLOUD MATCH • CHECK PHYSICAL DEVICE');
         if (status === 'failed' || status === 'expired') parts.unshift(capabilities.purifierControlDryRun ? 'PREVIEW ONLY — NO DEVICE ACTION' : 'COMMAND NOT CONFIRMED');
-        if (purifierButton) purifierButton.setAttribute('aria-pressed', String(data.power === true));
-        fanButtons.forEach(b => b.setAttribute('aria-pressed', String(data.fan === ({1:'Low',2:'Medium',3:'High'})[Number(b.dataset.fan)])));
-        if (fanCaption) fanCaption.textContent = capabilities.purifierControlDryRun
+         if (fanCaption) fanCaption.textContent = capabilities.purifierControlDryRun
           ? 'PREVIEW ONLY • NO HARDWARE COMMANDS' : 'LIVE CONTROL • CLOUD READBACK';
         if (environmentLamp) environmentLamp.textContent = capabilities.purifierControlDryRun
           ? 'LEVOIT / PREVIEW' : 'LEVOIT / LIVE';
@@ -343,8 +364,9 @@
       if (payload.kind === 'power' && payload.power === false
           && !capabilities.purifierControlDryRun
           && !window.confirm('Turn the REAL Levoit Core 200S OFF?')) return;
-      if (payload.kind !== 'power' && !data.power) {
-        purifierLabel.textContent = 'LEVOIT / TURN POWER ON BEFORE CHANGING FAN';
+      if (payload.kind !== 'power' &&
+          (data.power !== true || !['manual', 'sleep'].includes(data.mode))) {
+        purifierLabel.textContent = 'LEVOIT / FAN STATUS NOT READY — COMMAND BLOCKED';
         return;
       }
       const accepted = await jsonFetch('/api/live/purifier/command', {
