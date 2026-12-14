@@ -1,3 +1,20 @@
+## 2026-12-14 — CURRENT ACCEPTANCE STATE / Atlas full-path closure of software gate
+
+**Owner business requirement (do not drift):** One existing Shady Lake GE stereo control panel must turn the Core 200S ON, OFF, select speeds 1/2/3 (plus Sleep), and visibly reflect fresh real device state and command outcomes. No separate diagnostic/test UI. User reported that real device control worked until OFF, after which TURN ON vanished. There is no owner-provided later physical-acceptance observation yet.
+
+**Current software evidence (not hardware acceptance):**
+- Added `wall-e2e.test.mjs`, running the actual `wall-live.js` handler in a synthetic DOM, through a real local HTTP `createLiveRoute` server, authenticated private wall session, in-memory bridge command dispatch, simulated physical-state transitions, fresh bridge telemetry, and acknowledgement.
+- The test mechanically completes **Low → High (3) → Medium (2) → Sleep → Low (1) → OFF (mode/fan cleared) → ON → High (3)**, checking precise dispatched command kind/direction, POWER ON/OFF text, enabled/disabled state, fan-selection `aria-pressed`, Sleep indication, and fresh server telemetry after every transition.
+- The same test invalidates the cloud reading and verifies **POWER LOCKED / all fan indicators cleared**; a later valid reading restores the expected button highlights. A missing reading never permits blind power actuation.
+- Python local executor now **validates command kind and power precondition before any VeSync cloud/API access**. Actual physical device calls are guarded by independent fresh pre-actuation reads and are never blindly retried. Pinned pyvesync 3.6.0 source confirms `turn_on()` delegates to explicit `toggle_switch(True)` and `turn_off()` to `toggle_switch(False)`, which uses `setSwitch` with `enabled` boolean for Core200S.
+- At commit `3ef1b7989fbe22cdb7cf13c743fb410aeda3c3df`, GitHub CI: **37/37 Node tests pass and 47/47 Python tests pass**. This is a full software-flow simulation, **not proof that this Chromebook can operate the hardware after this code is pulled**.
+
+**Outstanding physical gate:** An owner-operated supervised run of the existing GE panel on the Chromebook must demonstrate fan selection and OFF→ON with physical observation. We have no direct access to that Chromebook or Core200S, and cannot remotely cause, measure, or attest its behavior. A failed cloud reading must remain fail-closed; do not manufacture an ON state. Do not call the project physically accepted without evidence. The last owner reports show real OFF worked and ON recovery did not.
+
+**Protected:** OA paused/untouched, Railway production untouched, this PR remains draft, no merge. Source of truth is THIS entry, then current feature-branch code and CI; do not regress to historical alternate trial programs or repeat old tests as the user journey.
+
+---
+
 ## 2026-12-14 — Latest observed two-way issue and correction
 
 **Observed by owner:** Local real-control server was online; the actual GE panel controlled the purifier successfully up to and including turning it OFF. After OFF, the **TURN ON** action did not appear or reconnect. Physical ON-from-dashboard was **not** accepted. Avoid more stand-alone test scripts.
