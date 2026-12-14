@@ -91,6 +91,29 @@ test('only unlocked wall can submit one strictly validated real command; bridge 
   } finally { server.close(); }
 });
 
+test('fresh OFF telemetry stays live and queues explicit TURN ON', async () => {
+  const { server, base } = await start(control);
+  try {
+    const cookie = await unlock(base);
+    const wall = { Cookie: cookie };
+    const off = { power: false, fan: null, mode: null, filterPercent: 73, pm25: null, aqi: null };
+    assert.equal((await request(base, '/api/bridge/purifier', off, bearer)).status, 200);
+    // Local bridge heartbeat is required before a real device command.
+    assert.equal((await fetch(base + '/api/bridge/purifier/command', {headers:bearer})).status, 200);
+    const reported = await (await fetch(base + '/api/live/purifier', {headers:wall})).json();
+    assert.equal(reported.status, 'live');
+    assert.equal(reported.power, false);
+    assert.equal(reported.fan, null);
+    const response = await request(base, '/api/live/purifier/command',
+      {kind:'power',power:true,expectedPower:false}, wall);
+    assert.equal(response.status, 202);
+    const { id } = await response.json();
+    const dispatched = await (await fetch(base + '/api/bridge/purifier/command', {headers:bearer})).json();
+    assert.deepEqual(dispatched,
+      {status:'command',id,kind:'power',power:true,expectedPower:false});
+  } finally {server.close();}
+});
+
 test('fan speed and sleep are whitelisted and never sent without fresh on-state', async () => {
   const { server, base } = await start(control);
   try {
