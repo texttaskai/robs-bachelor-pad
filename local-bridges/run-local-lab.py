@@ -182,6 +182,12 @@ async def main():
                         request_local, token, "/api/bridge/purifier/command"
                     )
                     if message.get("status") == "command":
+                        intent = ("POWER " + ("ON" if message.get("power") else "OFF")
+                                  if message.get("kind") == "power" else
+                                  "FAN " + str(message.get("speed"))
+                                  if message.get("kind") == "speed" else
+                                  "SLEEP" if message.get("kind") == "sleep" else "UNKNOWN")
+                        print("INCOMING DEVICE COMMAND:", intent, flush=True)
                         device = mapping.select_purifier(manager, "")
                         verified = False
                         try:
@@ -194,8 +200,10 @@ async def main():
                             request_local, token, "/api/bridge/purifier/ack",
                             {"id": message["id"], "ok": verified}
                         )
-                        print("Command", message["kind"], "CONFIRMED" if verified else "NOT CONFIRMED",
-                              "by device readback.", flush=True)
+                        print("COMMAND RESULT:", intent,
+                              "REPORTED MATCH" if verified else "NOT CONFIRMED",
+                              "| actual state:", state["power"], state["fan"],
+                              "| physical observation still required", flush=True)
                         next_refresh = loop.time() + 60
                 except Exception as exc:
                     print("Local command channel unavailable (" + type(exc).__name__ + ").",
