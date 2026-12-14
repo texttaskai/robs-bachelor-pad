@@ -30,6 +30,14 @@ Without all required variables, Atlas live voice does **not** activate, and the 
 
 **Security**: Private live access and session issuance are rate-limited. Configure separate OpenAI spend limits, since signed-in Realtime sessions can incur API costs. Avoid provisioning this on any public or shared tablet without access control.
 
+## Confirmed hardware: Levoit Core 200S Series (Living Room)
+
+Owner-supplied VeSync device-list screenshot confirms **Core 200S Series**, assigned to **Living Room**. The screenshot is a selection/edit view, not a live telemetry page.
+
+**Supported first-release read-only fields:** device ON/OFF, fan speed, mode and remaining filter life when VeSync returns them. The **Core 200S has no built-in air-quality/PM2.5 sensor**. Thus the VeSync home-banner AQI and PM2.5 values (and outdoor weather/humidity) must NOT be represented as indoor purifier telemetry. For this model, the direct bridge explicitly forces PM2.5 and AQI unavailable, rather than fabricating sensor values.
+
+**Owner UI next step:** tap **Done** on VeSync selection mode, then tap the normal Core 200S device card to see its actual control/status page. No device control is to be activated in this release.
+
 ## Levoit live telemetry pathway
 
 The existing purifier button remains **simulation only**. This work is read-only and does not connect device power or fan controls.
