@@ -1,0 +1,100 @@
+name: Shady Lake Wall APK
+on:
+  push:
+    branches: [build/shady-lake-wall-apk-091]
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Generate Android wrapper
+        run: |
+          mkdir -p wallapp/src/main/java/com/shadylake/wall
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'ShadyLakeWall'
+          include ':wallapp'
+          EOF
+          echo "plugins { id 'com.android.application' version '8.7.3' apply false }" > build.gradle
+          cat > wallapp/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'com.shadylake.wall'
+            compileSdk 35
+            defaultConfig { applicationId 'com.shadylake.wall'; minSdk 26; targetSdk 28; versionCode 91; versionName '0.9.1' }
+          }
+          EOF
+          cat > wallapp/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <application android:label="Shady Lake Wall" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > wallapp/src/main/java/com/shadylake/wall/MainActivity.java <<'EOF'
+          package com.shadylake.wall;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.Manifest;
+          import android.content.pm.PackageManager;
+          import android.webkit.WebView;
+          import android.webkit.WebChromeClient;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebViewClient;
+          import android.view.View;
+          public class MainActivity extends Activity {
+            private WebView web;
+            private PermissionRequest pending;
+            private void immersive() { getWindow().getDecorView().setSystemUiVisibility(5894 | 1024 | 512); }
+            @Override public void onCreate(Bundle state) {
+              super.onCreate(state); immersive();
+              web = new WebView(this);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+              web.setWebViewClient(new WebViewClient());
+              web.setWebChromeClient(new WebChromeClient() {
+                @Override public void onPermissionRequest(PermissionRequest request) {
+                  runOnUiThread(() -> {
+                    boolean audio=false;
+                    for(String resource: request.getResources()) if(resource.equals(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) audio=true;
+                    if(!audio || !request.getOrigin().toString().startsWith("https://shady-lake-demo-production.up.railway.app")) { request.deny(); return; }
+                    if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    else { pending=request; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 22); }
+                  });
+                }
+              });
+              setContentView(web);
+              web.loadUrl("https://shady-lake-demo-production.up.railway.app/");
+            }
+            @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grants) {
+              super.onRequestPermissionsResult(requestCode,permissions,grants);
+              if(requestCode==22 && pending!=null) { if(grants.length>0 && grants[0]==PackageManager.PERMISSION_GRANTED) pending.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else pending.deny(); pending=null; }
+            }
+            @Override public void onWindowFocusChanged(boolean focus){ super.onWindowFocusChanged(focus); if(focus) immersive(); }
+            @Override public void onBackPressed(){ if(web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+          }
+          EOF
+      - name: Build APK
+        run: gradle :wallapp:assembleDebug --no-daemon
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadyLake-Wall-0.9.1-APK
+          path: wallapp/build/outputs/apk/debug/wallapp-debug.apk
+          if-no-files-found: error
