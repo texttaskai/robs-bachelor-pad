@@ -234,6 +234,11 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
         if ((validSpeed || validSleep) && purifier.power !== true) {
           json(res, 409, { error: 'Turn the purifier on before choosing a speed or sleep' }); return true;
         }
+        // Recheck after reading the body: concurrent POSTs must not replace one another.
+        const latest = commandState();
+        if (latest && (latest.status === 'queued' || latest.status === 'dispatched')) {
+          json(res, 409, { error: 'A device command is already pending' }); return true;
+        }
         command = { id: randomUUID(), status: 'queued', expiresAt: now() + COMMAND_TTL_MS,
           kind: data.kind, ...(validPower ? { power: data.power } : {}),
           ...(validSpeed ? { speed: data.speed } : {}) };
@@ -278,9 +283,10 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
       const age = now() - Date.parse(purifier.observedAt);
       const control = controlReady ? commandState() : null;
       if (age < 0 || age > LIVE_MAX_AGE_MS) {
-        json(res, 200, { status: 'stale', observedAt: purifier.observedAt, command: control });
+        json(res, 200, { status: 'stale', observedAt: purifier.observedAt,
+          ...(controlReady ? { command: control } : {}) });
       } else {
-        json(res, 200, { ...purifier, command: control });
+        json(res, 200, { ...purifier, ...(controlReady ? { command: control } : {}) });
       }
       return true;
     }
