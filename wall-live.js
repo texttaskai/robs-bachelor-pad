@@ -12,7 +12,7 @@
   const fanCaption = fanButtons[0]?.closest('.mini')?.querySelector('p');
   const environmentLamp = document.querySelector('#interior .panel-head .lamp');
   const footerNotice = document.querySelector('.footer .demo-label');
-  let lastLive = null, controlBusy = false;
+  let lastLive = null, controlBusy = false, sleepButton = null;
   const savedPurifierText = purifierLabel ? purifierLabel.textContent : '';
 
   async function jsonFetch(path, options) {
@@ -238,6 +238,7 @@
         : !data.power ? 'Turn the purifier ON before changing speed'
         : 'Set real Levoit fan speed to ' + button.dataset.fan;
     });
+    if (sleepButton) sleepButton.disabled = !live || !data.power || pending || controlBusy;
   }
 
   async function refreshPurifier() {
@@ -342,11 +343,13 @@
     if (fanButtons.length) {
       const sleep = document.createElement('button');
       sleep.className = 'chip';
+      sleepButton = sleep;
       sleep.textContent = 'S';
       sleep.title = 'Set the real purifier to Sleep mode';
       sleep.setAttribute('aria-label', 'Sleep mode');
       fanButtons[fanButtons.length - 1].parentNode.append(sleep);
       intercept(sleep, { kind: 'sleep' });
+      syncRealControls(null);
     }
     if (fanCaption) fanCaption.textContent = 'REAL CONTROL • PRIVATE ACCESS';
     syncRealControls(null);
