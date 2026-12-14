@@ -239,7 +239,9 @@
       }
       purifierButton.textContent = !live ? 'POWER LOCKED' : (preview ? 'PREV ' : 'TURN ') + (data.power ? 'OFF' : 'ON');
       purifierButton.setAttribute('aria-label',
-        !live ? 'Real purifier control unavailable until unlocked and connected'
+        !live ? 'Purifier control unavailable until unlocked and connected'
+          : preview ? (data.power ? 'Preview turning Levoit OFF; no hardware command'
+                                  : 'Preview turning Levoit ON; no hardware command')
           : data.power ? 'Turn real Levoit purifier OFF' : 'Turn real Levoit purifier ON');
     }
     fanButtons.forEach(button => {
@@ -288,9 +290,14 @@
       }
       purifierLabel.textContent = parts.join(' • ');
       purifierLabel.title = 'Device data received ' + new Date(data.observedAt).toLocaleString() +
-        (capabilities.purifierControlEnabled ? '. Private two-way controls enabled.' : '. Power/fan controls are demo only.');
-      if (purifierButton) purifierButton.title = capabilities.purifierControlEnabled
-        ? 'Real purifier ON/OFF — requires private wall unlock and fresh state' : 'Demo control only — does not operate the physical Levoit';
+        (capabilities.purifierControlDryRun ? '. Command preview only; no physical control.' :
+         capabilities.purifierControlEnabled ? '. Private two-way controls enabled.' :
+         '. Power/fan controls are demo only.');
+      if (purifierButton) purifierButton.title = capabilities.purifierControlDryRun
+        ? 'PREVIEW ONLY — never changes the actual purifier'
+        : capabilities.purifierControlEnabled
+        ? 'Real purifier ON/OFF — requires private wall unlock and fresh state'
+        : 'Demo control only — does not operate the physical Levoit';
       return data;
     } catch {
       lastLive = null;
