@@ -275,7 +275,8 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
           json(res, 409, { error: 'A device command is already pending' }); return true;
         }
         command = { id: randomUUID(), status: 'queued', expiresAt: now() + QUEUE_TTL_MS,
-          kind: data.kind, ...(validPower ? { power: data.power } : {}),
+          kind: data.kind,
+          ...(validPower ? { power: data.power, expectedPower: data.expectedPower } : {}),
           ...(validSpeed ? { speed: data.speed } : {}) };
         json(res, 202, { id: command.id, status: 'queued' });
       } catch { json(res, 400, { error: 'Invalid control request' }); }
@@ -292,7 +293,9 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
       command.status = 'dispatched';
       command.expiresAt = now() + COMMAND_TTL_MS;
       json(res, 200, { status: 'command', id: command.id, kind: command.kind,
-        ...(command.kind === 'power' ? { power: command.power } : {}),
+        ...(command.kind === 'power' ? {
+          power: command.power, expectedPower: command.expectedPower
+        } : {}),
         ...(command.kind === 'speed' ? { speed: command.speed } : {}) });
       return true;
     }
