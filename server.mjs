@@ -72,12 +72,12 @@ const server = http.createServer(async (req, res) => {
 
     const csp = [
       "default-src 'none'",
-      "script-src 'self' 'sha256-" + scriptHash + "'"
+      "script-src 'self' 'sha256-" + scriptHash + "'",
       "style-src 'unsafe-inline'",
       "img-src 'self' data:",
       "manifest-src 'self'",
       "media-src 'self' blob:",
-      "connect-src 'self' https://api.openai.com"
+      "connect-src 'self' https://api.openai.com",
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
