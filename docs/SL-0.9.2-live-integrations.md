@@ -90,6 +90,22 @@ These checks narrow asynchronous state risks, but a VeSync cloud report still ca
 
 **Status:** `--real-control` remains deliberately **LOCKED OUT**. This is development branch work only; no hardware actuation, Railway production deployment, or OA execution.
 
+### Restricted owner-supervised FAN 3 hardware qualification — single-shot
+
+The read-only and preview gates have passed on the Chromebook: two independent authenticated VeSync sessions reported ON/Low/filter 73%, the long-running preview produced three fresh ON/Low cloud refreshes, ten local API health checks succeeded, and Chrome rendered the live Levoit panel in PREVIEW ONLY mode. These observations are limited to that run; they do not close the historical unexpected OFF incident.
+
+**Final human-only acceptance gate:** `python local-bridges/supervised-fan3-trial.py`, which is independent of the browser and does not remove the `--real-control` incident lockout.
+
+- Stop the preview session with Ctrl+C first. The trial refuses to start if anything is listening on local port 8787.
+- Stand at the Core 200S and set the *physical* unit ON / Low. Run the trial from the local Chromebook's existing Python environment. Credentials are prompted privately, kept in memory, and not stored.
+- The trial requires two independent successful ON/Low/manual cloud snapshots before requesting a hardware action. If either fails, it exits before any write.
+- The owner must see the fan physically running Low, then type **FAN 3** exactly. No confirmation means no action. The executor then makes a *third* fresh direct cloud read and rechecks ON/Low/manual immediately before a single `device.set_fan_speed(3)` call.
+- **No `turn_on()` or `turn_off()` calls exist in this trial.** The fan command is never retried, even if its API result is ambiguous or a cloud readback fails. Up to six fresh cloud status reads are allowed after the write, but only one write.
+- A trial is counted PASS **only** if fresh cloud reports ON/High/manual *and* the physically present owner types **OBSERVED HIGH** after seeing the unit ON and running High. The owner must report any unexpected OFF as failure; never auto-retry, auto-toggle power, or auto-revert. Use the physical buttons to restore Low if desired.
+- The record printed by the trial is credential-safe and can be pasted into the PR. No silent or remote physical activation is permitted. The original OFF root cause remains open if the trial passes; this only qualifies one bounded fan-speed transition. The GE wall's real controls stay **LOCKED**, even after this test, until separately approved.
+
+**Passing software tests are not substitute evidence for this physical gate.** The trial uses a code-visible one-action allowlist, exact local human consent, preflight double-checks, a no-power API boundary, and no retries. A cloud report is not direct physical observation.
+
 ## Two-way Core 200S control candidate (development only, 2026-12-14)
 
 **Separate from the accepted 0.9.1 production release.** The owner explicitly requested that the GE dashboard operate actual Core 200S power and fan speeds, not merely receive readings. The development branch now includes an **opt-in command path**, disabled unless `PURIFIER_CONTROL_ENABLED=true` AND the existing private wall access, bridge token and fresh device telemetry are all configured.
