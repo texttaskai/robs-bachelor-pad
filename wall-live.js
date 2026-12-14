@@ -1,0 +1,278 @@
+// Shady Lake 0.9.2 — optional wall integrations; the vintage demo works without them.
+// This script only activates Atlas/Levoit when the server is configured and the owner unlocks it.
+(() => {
+  'use strict';
+  let capabilities = null;
+  let peer = null, microphone = null, voiceOverlay = null, output = null, polling = null;
+  const statusLabel = document.getElementById('voice-label');
+  const launch = document.getElementById('launch-atlas');
+  const purifierLabel = document.getElementById('purifier-label');
+  const purifierButton = document.getElementById('purifier');
+  const savedPurifierText = purifierLabel ? purifierLabel.textContent : '';
+
+  async function jsonFetch(path, options) {
+    const res = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options });
+    let body = {};
+    try { body = await res.json(); } catch (_) {}
+    if (!res.ok) throw new Error(body.error || 'Service unavailable');
+    return body;
+  }
+
+  function makeOverlay(title, message, actionText) {
+    return new Promise(resolve => {
+      const cover = document.createElement('div');
+      cover.setAttribute('role', 'dialog');
+      cover.setAttribute('aria-modal', 'true');
+      cover.setAttribute('aria-label', title);
+      Object.assign(cover.style, {
+        position: 'fixed', zIndex: '20000', inset: '0', display: 'flex',
+        justifyContent: 'center', alignItems: 'center',
+        background: 'rgba(10,18,15,.88)', padding: '16px'
+      });
+      const panel = document.createElement('div');
+      Object.assign(panel.style, {
+        width: 'min(440px,95vw)', padding: '24px', background: '#29372f',
+        color: '#f1e7d0', border: '2px solid #d6b984', borderRadius: '9px',
+        boxShadow: '0 12px 60px #000a', fontFamily: 'Georgia,serif'
+      });
+      const heading = document.createElement('h2');
+      heading.textContent = title;
+      heading.style.margin = '0 0 12px';
+      const info = document.createElement('p');
+      info.textContent = message;
+      info.style.fontFamily = 'sans-serif';
+      info.style.fontSize = '13px';
+      info.style.lineHeight = '1.5';
+      const input = document.createElement('input');
+      input.type = 'password';
+      input.autocomplete = 'off';
+      input.placeholder = 'Private wall access phrase';
+      input.setAttribute('aria-label', 'Private wall access phrase');
+      Object.assign(input.style, {
+        width: '100%', padding: '12px', margin: '12px 0',
+        border: '1px solid #bfa67a', borderRadius: '3px',
+        color: '#252b24', background: '#f1e7d0'
+      });
+      const error = document.createElement('p');
+      error.style.color = '#ffd5aa';
+      error.style.minHeight = '18px';
+      error.style.fontSize = '12px';
+      const buttons = document.createElement('div');
+      buttons.style.display = 'flex';
+      buttons.style.gap = '10px';
+      const accept = document.createElement('button');
+      accept.textContent = actionText;
+      const cancel = document.createElement('button');
+      cancel.textContent = 'Cancel';
+      for (const b of [accept, cancel]) {
+        Object.assign(b.style, {
+          padding: '10px 14px', background: '#d6c7a7', color: '#292b26',
+          border: '1px solid #c1aa82', borderRadius: '3px'
+        });
+      }
+      buttons.append(accept, cancel);
+      panel.append(heading, info, input, error, buttons);
+      cover.append(panel);
+      document.body.append(cover);
+      cancel.addEventListener('click', () => { cover.remove(); resolve(null); });
+      accept.addEventListener('click', () => {
+        const value = input.value;
+        input.value = '';
+        cover.remove();
+        resolve(value);
+      });
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') accept.click(); });
+      input.focus();
+    });
+  }
+
+  async function unlock() {
+    if (!capabilities) return false;
+    if (capabilities.authorized) return true;
+    const passphrase = await makeOverlay('SHADY LAKE / PRIVATE ACCESS',
+      'Live Atlas voice and household readings are private. Enter your wall access phrase.',
+      'Unlock');
+    if (!passphrase) return false;
+    try {
+      await jsonFetch('/api/wall/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passphrase })
+      });
+      capabilities.authorized = true;
+      await refreshPurifier();
+      return true;
+    } catch (err) {
+      if (statusLabel) statusLabel.textContent = 'Private access was not unlocked: ' + err.message;
+      if (purifierLabel) purifierLabel.textContent = 'LEVOIT / ACCESS NOT UNLOCKED';
+      return false;
+    }
+  }
+
+  function voiceStatus(message) {
+    if (statusLabel) statusLabel.textContent = message;
+    if (voiceOverlay) {
+      const info = voiceOverlay.querySelector('[data-voice-status]');
+      if (info) info.textContent = message;
+    }
+  }
+
+  function stopAtlas() {
+    if (microphone) {
+      microphone.getTracks().forEach(track => track.stop());
+      microphone = null;
+    }
+    if (peer) { peer.close(); peer = null; }
+    if (output) { output.pause(); output.srcObject = null; output = null; }
+    if (voiceOverlay) { voiceOverlay.remove(); voiceOverlay = null; }
+    if (launch) launch.textContent = 'LAUNCH ATLAS';
+    voiceStatus('Atlas voice disconnected. No microphone is active.');
+  }
+
+  function voicePanel() {
+    const cover = document.createElement('div');
+    cover.setAttribute('role', 'dialog');
+    cover.setAttribute('aria-modal', 'true');
+    cover.setAttribute('aria-label', 'Atlas live voice');
+    Object.assign(cover.style, {
+      position: 'fixed', zIndex: '19999', inset: '0', display: 'flex',
+      alignItems: 'center', justifyContent: 'center', padding: '16px',
+      background: 'rgba(14,22,18,.96)'
+    });
+    const panel = document.createElement('div');
+    Object.assign(panel.style, {
+      width: 'min(520px, 96vw)', textAlign: 'center', padding: '26px',
+      background: 'linear-gradient(#394a3e,#1f3028)', color: '#f1e7d0',
+      border: '2px solid #c4a371', borderRadius: '6px'
+    });
+    const title = document.createElement('h2');
+    title.textContent = 'ATLAS / LIVE VOICE';
+    const info = document.createElement('p');
+    info.textContent = 'Connecting securely...';
+    info.setAttribute('data-voice-status', '');
+    const button = document.createElement('button');
+    button.textContent = 'END ATLAS SESSION';
+    Object.assign(button.style, {
+      padding: '12px 22px', marginTop: '14px',
+      background: '#e7d8b6', color: '#283229', borderRadius: '3px'
+    });
+    button.addEventListener('click', stopAtlas);
+    panel.append(title, info, button);
+    cover.append(panel);
+    document.body.append(cover);
+    return cover;
+  }
+
+  async function startAtlas() {
+    if (peer || voiceOverlay) { stopAtlas(); return; }
+    if (!capabilities || !capabilities.atlasConfigured) return;
+    if (!(await unlock())) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+        typeof RTCPeerConnection !== 'function') {
+      voiceStatus('Live voice is unavailable in this Android WebView.');
+      return;
+    }
+    voiceOverlay = voicePanel();
+    try {
+      const credentials = await jsonFetch('/api/atlas/client-secret', { method: 'POST' });
+      if (!credentials.value) throw new Error('No Atlas session token received');
+      if (!voiceOverlay) return;
+      microphone = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false
+      });
+      if (!voiceOverlay) { microphone.getTracks().forEach(t => t.stop()); microphone = null; return; }
+      peer = new RTCPeerConnection();
+      output = document.createElement('audio');
+      output.autoplay = true;
+      output.playsInline = true;
+      voiceOverlay.append(output);
+      peer.ontrack = event => { output.srcObject = event.streams[0]; };
+      microphone.getTracks().forEach(track => peer.addTrack(track, microphone));
+      const events = peer.createDataChannel('oai-events');
+      events.onopen = () => voiceStatus('ATLAS CONNECTED / MICROPHONE ON');
+      peer.onconnectionstatechange = () => {
+        if (!peer) return;
+        if (peer.connectionState === 'failed' || peer.connectionState === 'disconnected') {
+          stopAtlas();
+        }
+      };
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      const answerResponse = await fetch('https://api.openai.com/v1/realtime/calls', {
+        method: 'POST',
+        body: offer.sdp,
+        headers: {
+          'Authorization': 'Bearer ' + credentials.value,
+          'Content-Type': 'application/sdp'
+        }
+      });
+      if (!answerResponse.ok) throw new Error('Atlas voice connection failed');
+      await peer.setRemoteDescription({ type: 'answer', sdp: await answerResponse.text() });
+      if (launch) launch.textContent = 'END ATLAS';
+    } catch (err) {
+      stopAtlas();
+      voiceStatus('Atlas could not connect: ' + err.message);
+    }
+  }
+
+  async function refreshPurifier() {
+    if (!purifierLabel || !capabilities || !capabilities.purifierConfigured) return;
+    if (!capabilities.authorized) {
+      purifierLabel.textContent = 'LIVE DATA LOCKED / TAP TO UNLOCK';
+      return;
+    }
+    try {
+      const data = await jsonFetch('/api/live/purifier');
+      if (data.status !== 'live') {
+        purifierLabel.textContent = data.status === 'stale'
+          ? 'LEVOIT / DATA STALE — NO LIVE READING'
+          : 'LEVOIT / NO LIVE READING';
+        return;
+      }
+      const parts = ['LIVE', data.power === null ? 'POWER UNKNOWN' : (data.power ? 'ON' : 'OFF')];
+      if (data.pm25 !== null) parts.push('PM2.5 ' + data.pm25);
+      if (data.aqi !== null) parts.push('AQI ' + data.aqi);
+      if (data.filterPercent !== null) parts.push('FILTER ' + data.filterPercent + '%');
+      if (data.fan) parts.push(data.fan);
+      purifierLabel.textContent = parts.join(' • ');
+      purifierLabel.title = 'Device data received ' + new Date(data.observedAt).toLocaleString() +
+        '. Power control on this demo remains simulated.';
+      if (purifierButton) purifierButton.title = 'Demo control only — does not operate the physical Levoit';
+    } catch {
+      purifierLabel.textContent = 'LEVOIT / LIVE DATA UNAVAILABLE';
+    }
+  }
+
+  async function init() {
+    if (!launch || !purifierLabel) return;
+    try { capabilities = await jsonFetch('/api/live/status'); } catch { return; }
+    if (capabilities.atlasConfigured) {
+      launch.addEventListener('click', event => {
+        event.preventDefault();
+        startAtlas();
+      });
+      voiceStatus('Private Atlas voice is available. Tap LAUNCH ATLAS to connect.');
+    }
+    if (capabilities.purifierConfigured) {
+      purifierLabel.title = 'Tap to unlock live purifier readings';
+      purifierLabel.style.cursor = 'pointer';
+      purifierLabel.addEventListener('click', async () => {
+        if (await unlock()) await refreshPurifier();
+      });
+      if (purifierButton) purifierButton.addEventListener('click', () => {
+        setTimeout(refreshPurifier, 0);
+      });
+      await refreshPurifier();
+      polling = setInterval(() => { if (!document.hidden) refreshPurifier(); }, 30000);
+    } else {
+      purifierLabel.textContent = savedPurifierText;
+    }
+  }
+
+  window.addEventListener('pagehide', () => {
+    if (polling) clearInterval(polling);
+    stopAtlas();
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
