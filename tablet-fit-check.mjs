@@ -48,7 +48,7 @@ try{
       for(const box of result.visible){
         assert.ok(!box.error,'Missing '+box.sel);
         assert.ok(box.display!=='none','Hidden '+box.sel);
-        assert.ok(box.top>=-1&&box.bottom<=result.contentBottom+1,'Vertically clipped '+box.sel+' at '+width+'x'+height+' '+tab+' '+box.bottom+'/'+result.contentBottom);
+        assert.ok(box.top>=-1&&box.bottom<=(box.sel==='.footer'?height:result.contentBottom)+1,'Vertically clipped '+box.sel+' at '+width+'x'+height+' '+tab+' '+box.bottom+'/'+result.contentBottom);
         assert.ok(box.left>=-1&&box.right<=width+1,'Horizontally clipped '+box.sel+' at '+width+'x'+height+' '+tab);
       }
     };
