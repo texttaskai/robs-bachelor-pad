@@ -62,7 +62,7 @@ function dashboard(sharedStorage = new Map()) {
     getItem: key => sharedStorage.get(key) ?? null,
     setItem: (key, value) => sharedStorage.set(key, String(value))
   };
-  vm.runInNewContext(script, {
+  const vmGlobal = {
     document, localStorage, Date,
     window: {
       addEventListener() {},
@@ -93,8 +93,9 @@ function dashboard(sharedStorage = new Map()) {
     setTimeout: fn => { timers.push(fn); return timers.length; },
     clearTimeout: n => { if (timers[n - 1]) timers[n - 1] = null; },
     setInterval: () => 1
-  }, { timeout: 1500 });
-  return { elements, groups, timers, sharedStorage, document, spoken, capturedMicRequests, stoppedMicTracks, blobUrls };
+  };
+  vm.runInNewContext(script, vmGlobal, { timeout: 1500 });
+  return { elements, groups, timers, sharedStorage, document, spoken, capturedMicRequests, stoppedMicTracks, blobUrls, vmGlobal };
 }
 
 test('approved faceplate structure and a single valid inline script', () => {
@@ -135,6 +136,20 @@ test('mechanically interlocked interior and exterior scene keys', () => {
   assert.equal(selected('[data-outscene]').length, 1);
   assert.equal(selected('[data-outscene]')[0].dataset.outscene, 'off');
   assert.equal(d.elements.get('exterior-value').textContent, '0%');
+});
+
+test('live purifier state cannot be overwritten or toggled by the old demo renderer', () => {
+  const d = dashboard();
+  d.vmGlobal.window.shadyLakePurifierLive = true;
+  d.elements.get('purifier-label').textContent = 'LIVE • ON • High';
+  d.elements.get('purifier').setAttribute('aria-pressed', 'true');
+  d.groups['[data-scene]'].find(x => x.dataset.scene === 'movie').dispatch('click');
+  assert.equal(d.elements.get('purifier-label').textContent, 'LIVE • ON • High');
+  assert.equal(d.elements.get('purifier').getAttribute('aria-pressed'), 'true');
+  d.elements.get('purifier').dispatch('click');
+  d.groups['[data-fan]'][2].dispatch('click');
+  assert.equal(d.elements.get('purifier-label').textContent, 'LIVE • ON • High');
+  assert.doesNotMatch(d.elements.get('event').textContent, /Levoit simulated|Simulated fan/i);
 });
 
 test('Date Night key remains selected on browser refresh', () => {
