@@ -42,7 +42,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -10
           mkdir -p dist
           cp "$APK" dist/ShadyLake-Wall-0.9.2-FIX.apk
-          sha256sum dist/ShadyLake-Wall-0.9.2.apk | tee dist/ShadyLake-Wall-0.9.2-FIX.sha256
+          sha256sum dist/ShadyLake-Wall-0.9.2-FIX.apk | tee dist/ShadyLake-Wall-0.9.2-FIX.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: ShadyLake-Wall-0.9.2-FIX-APK
