@@ -75,7 +75,7 @@ test('only unlocked wall can submit one strictly validated real command; bridge 
     assert.equal((await request(base, path, power, { Cookie: cookie })).status, 409);
     assert.equal((await fetch(base + '/api/bridge/purifier/command')).status, 401);
     const issued = await (await fetch(base + '/api/bridge/purifier/command', { headers: bearer })).json();
-    assert.deepEqual(issued, { status: 'command', id, kind: 'power', power: false });
+    assert.deepEqual(issued, { status: 'command', id, kind: 'power', power: false, expectedPower: true });
     assert.deepEqual(await (await fetch(base + '/api/bridge/purifier/command', { headers: bearer })).json(),
       { status: 'idle' });
     assert.equal((await request(base, '/api/bridge/purifier/ack', { id, ok: true },
