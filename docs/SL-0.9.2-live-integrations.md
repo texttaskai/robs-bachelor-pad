@@ -1,0 +1,71 @@
+# Shady Lake 0.9.2 — Atlas and Levoit live connections
+
+Status: **integration candidate**. This branch is intentionally separate from the approved 0.9.1 Railway production branch.
+
+## Preserved
+
+- Vintage GE faceplate and controls, no layout redesign.
+- Accepted 0.9.1 fixed Lenovo landscape layout, mechanical clicks, mic/speaker loopback, Atlas fallback, manual tanks, simulated lounge and doorbell.
+- Original hardware simulation is still active without private credentials.
+- Android Wall Edition uses the same Railway URL; web-only changes do not require rebuilding the installed APK.
+
+## Atlas voice pathway
+
+1. The owner taps **LAUNCH ATLAS**. If the private API isn't configured, it remains the existing external ChatGPT launcher.
+2. When configured, the dashboard displays a private unlock dialog. The phrase is exchanged for a secure, HTTP-only, same-site cookie; it is not stored in localStorage.
+3. The authenticated browser requests a short-lived Realtime client secret. **Only the server** handles the long-lived OpenAI API key.
+4. The tablet explicitly requests microphone permission, opens a WebRTC voice session with OpenAI, and plays audio locally. **END ATLAS** stops microphone tracks and the peer connection.
+5. Voice is not always-on and there is no wake-word detection. This isn't the ChatGPT account conversation or memory; Atlas' API identity comes from its explicit instructions/capsule.
+
+### Required Railway environment variables (private, never commit them)
+
+- `WALL_ACCESS_PASS`: unique strong passphrase, 16+ characters; use 24+ random characters if possible.
+- `WALL_SESSION_KEY`: unique randomly generated signing secret, 32+ characters.
+- `OPENAI_API_KEY`: a server-side API key for a cost-limited OpenAI project.
+- `ATLAS_INSTRUCTIONS`: approved Atlas role, voice behavior, safety/authority boundaries, and versioned working capsule; minimum 80 characters.
+
+Optional: `ATLAS_REALTIME_MODEL` (defaults to `gpt-realtime-2.1`), `ATLAS_VOICE` (defaults to `marin`).
+
+Without all required variables, Atlas live voice does **not** activate, and the existing ChatGPT external launch works as before.
+
+**Security**: Private live access and session issuance are rate-limited. Configure separate OpenAI spend limits, since signed-in Realtime sessions can incur API costs. Avoid provisioning this on any public or shared tablet without access control.
+
+## Levoit live telemetry pathway
+
+The existing purifier button remains **simulation only**. This work is read-only and does not connect device power or fan controls.
+
+The recommended first source is Home Assistant's built-in VeSync integration for compatible Levoit models. VeSync must already have the purifier in its app, and Home Assistant must expose it. Model support varies; do not assume that every model reports PM2.5, AQI, filter life or speed.
+
+**Local outbound bridge**:
+
+`local-bridges/levoit-home-assistant.mjs` runs on a trusted home laptop with Node 22+, reads configured Home Assistant entities over the LAN, and **pushes only selected normalized readings** over HTTPS to the Railway service. No public inbound connection to the local Home Assistant server is required.
+
+### Required Railway environment variable
+
+- `PURIFIER_BRIDGE_TOKEN`: distinct random 32+ character secret, used **only** by the local bridge (never the wall browser). Railway also needs the wall passphrase/session secret above to authorize the reading endpoint.
+
+### Local laptop environment variables
+
+- `HA_URL`: local Home Assistant base URL, for example `http://homeassistant.local:8123`. Only use on trusted home network.
+- `HA_ACCESS_TOKEN`: a Home Assistant long-lived access token stored on the laptop, not on the dashboard.
+- `HA_PURIFIER_FAN_ENTITY`: actual fan entity ID discovered in Home Assistant.
+- `SL_WALL_BASE_URL`: `https://shady-lake-demo-production.up.railway.app`.
+- `PURIFIER_BRIDGE_TOKEN`: same bridge secret provisioned privately in Railway.
+
+Optional actual Home Assistant entity IDs: `HA_PM25_ENTITY`, `HA_AQI_ENTITY`, `HA_FILTER_ENTITY`.
+
+Run `node local-bridges/levoit-home-assistant.mjs` on the trusted laptop, with those variables set. It polls every 60 seconds and sends only known values. Missing device readings remain null; no synthetic air quality values.
+
+The Railway server only stores the last update in memory, never a private telemetry history. Data older than three minutes displays **STALE**, not LIVE. A restart yields **NO LIVE READING** until the next bridge update.
+
+## Acceptance before production
+
+1. `npm test`: prior UI/safety regressions and new auth/telemetry tests pass.
+2. Public callers cannot request tokens, view purifier readings, access wall session, or inject bridge readings.
+3. Without any credentials, the baseline demo is unchanged and Atlas opens ChatGPT externally.
+4. With approved private identity and an API key, Atlas launches a voice conversation from the Lenovo and stops on request.
+5. With a paired compatible Levoit, actual state from the app/Home Assistant matches the timestamped dashboard; missing/stale sensor data is never guessed.
+6. Geometry test must still pass on the target Lenovo resolution for both Interior and Exterior.
+7. No changes to protected OA or TexttASKAI production.
+
+No credentials or account information should be sent in ChatGPT chat. Configure secrets directly in Railway and on the trusted laptop.
