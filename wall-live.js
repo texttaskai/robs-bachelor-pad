@@ -228,6 +228,15 @@
     const preview = capabilities.purifierControlDryRun;
     if (purifierButton) {
       purifierButton.disabled = !live || pending || controlBusy;
+      // Snapshot the expected/current and requested target power when drawing the
+      // button; never infer a new direction after an asynchronous cloud refresh.
+      if (live) {
+        purifierButton.dataset.expectedPower = String(data.power);
+        purifierButton.dataset.targetPower = String(!data.power);
+      } else {
+        delete purifierButton.dataset.expectedPower;
+        delete purifierButton.dataset.targetPower;
+      }
       purifierButton.textContent = !live ? 'POWER LOCKED' : (preview ? 'PREV ' : 'TURN ') + (data.power ? 'OFF' : 'ON');
       purifierButton.setAttribute('aria-label',
         !live ? 'Real purifier control unavailable until unlocked and connected'
@@ -296,7 +305,14 @@
     if (controlBusy) return;
     controlBusy = true;
     try {
-      if (!(await unlock())) return;
+      // An unlock action never doubles as a physical command. Require a second,
+      // explicit button press even if the user just entered the wall passphrase.
+      if (!capabilities?.authorized) {
+        if (await unlock() && purifierLabel) {
+          purifierLabel.textContent = 'LEVOIT / UNLOCKED — PRESS CONTROL AGAIN';
+        }
+        return;
+      }
       const data = await refreshPurifier();
       if (!data || data.status !== 'live' || typeof data.power !== 'boolean') {
         purifierLabel.textContent = 'LEVOIT / NO FRESH READING — CONTROL BLOCKED';
@@ -306,8 +322,17 @@
         purifierLabel.textContent = 'LEVOIT / PRIOR COMMAND STILL PENDING';
         return;
       }
-      const payload = intent.kind === 'power'
-        ? { kind: 'power', power: !data.power } : intent;
+      // Power intent was captured synchronously at click time from the button
+      // that the user actually saw. Abort if the refreshed state now differs.
+      if (intent.kind === 'power' &&
+          (typeof intent.expectedPower !== 'boolean'
+           || typeof intent.power !== 'boolean'
+           || intent.power === intent.expectedPower
+           || data.power !== intent.expectedPower)) {
+        purifierLabel.textContent = 'LEVOIT / POWER STATE CHANGED — NO COMMAND SENT';
+        return;
+      }
+      const payload = intent;
       if (payload.kind === 'power' && payload.power === false
           && !capabilities.purifierControlDryRun
           && !window.confirm('Turn the REAL Levoit Core 200S OFF?')) return;
@@ -339,9 +364,20 @@
     const intercept = (element, intent) => element?.addEventListener('click', event => {
       event.preventDefault();
       event.stopImmediatePropagation();
-      commandPurifier(intent);
+      commandPurifier(typeof intent === 'function' ? intent() : intent);
     }, true);
-    intercept(purifierButton, { kind: 'power' });
+    // Capture the displayed ON/OFF action at the click event, before any await.
+    // Never turn a new cloud reading into a surprise toggle.
+    const powerIntent = () => {
+      const expected = purifierButton?.dataset.expectedPower;
+      const target = purifierButton?.dataset.targetPower;
+      return {
+        kind: 'power',
+        expectedPower: expected === 'true' ? true : expected === 'false' ? false : null,
+        power: target === 'true' ? true : target === 'false' ? false : null
+      };
+    };
+    intercept(purifierButton, powerIntent);
     fanButtons.forEach(button => intercept(button,
       { kind: 'speed', speed: Number(button.dataset.fan) }));
     if (fanButtons.length) {
