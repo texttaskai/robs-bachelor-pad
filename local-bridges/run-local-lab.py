@@ -98,9 +98,25 @@ async def execute_command_with_readback(device, message, mapping):
     No extra read after a verified readback; the proven state goes straight
     to the local dashboard. This never retries a physical command.
     """
+    # Reject malformed commands before cloud access or any device method.
+    # The local executor is an independent boundary; do not trust the
+    # web server's validation alone.
+    if not isinstance(message, dict):
+        return False, None
     kind = message.get("kind")
     desired = message.get("power")
     speed = message.get("speed")
+    if kind == "power":
+        if (type(desired) is not bool
+                or type(message.get("expectedPower")) is not bool
+                or desired is message["expectedPower"]):
+            return False, None
+    elif kind == "speed":
+        if type(speed) is not int or speed not in (1, 2, 3):
+            return False, None
+    elif kind != "sleep":
+        return False, None
+
     # One fresh, independently validated pre-actuation cloud observation.
     try:
         before = await read_core200s_cloud(device)
