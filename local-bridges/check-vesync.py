@@ -15,7 +15,7 @@ from pyvesync import VeSync
 
 async def main():
     print("Shady Lake | Local VeSync device discovery (read only)")
-    username = input("VeSync account email: ").strip()
+    username = getpass.getpass("VeSync account email (input hidden): ").strip()
     password = getpass.getpass("VeSync account password (input hidden): ")
     if not username or not password:
         print("Account email and password are required. No data was saved.")
