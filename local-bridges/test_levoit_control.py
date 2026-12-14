@@ -90,10 +90,11 @@ class StubMapping:
 class PreviewModeTests(unittest.TestCase):
     def test_default_preview_never_arms_hardware(self):
         self.assertFalse(lab.real_control_requested([]))
-        with self.assertRaisesRegex(ValueError, "suspended"):
-            lab.real_control_requested(["--real-control"])
+        self.assertTrue(lab.real_control_requested(["--real-control"]))
         with self.assertRaises(ValueError):
             lab.real_control_requested(["--other-flag"])
+        with self.assertRaises(ValueError):
+            lab.real_control_requested(["--real-control", "--other-flag"])
 
 
 class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
