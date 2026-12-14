@@ -240,8 +240,12 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
       }
       try {
         const data = await getBody(req, 512);
+        // Power changes must carry the state that was displayed when the user clicked.
+        // Rejecting stale intent prevents a delayed TURN ON tap from becoming TURN OFF.
         const validPower = data && !Array.isArray(data) && data.kind === 'power'
-          && typeof data.power === 'boolean' && Object.keys(data).sort().join(',') === 'kind,power';
+          && typeof data.power === 'boolean' && typeof data.expectedPower === 'boolean'
+          && data.power !== data.expectedPower
+          && Object.keys(data).sort().join(',') === 'expectedPower,kind,power';
         const validSpeed = data && !Array.isArray(data) && data.kind === 'speed'
           && Number.isInteger(data.speed) && data.speed >= 1 && data.speed <= 3
           && Object.keys(data).sort().join(',') === 'kind,speed';
@@ -249,6 +253,18 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
           && Object.keys(data).join(',') === 'kind';
         if (!validPower && !validSpeed && !validSleep) {
           json(res, 400, { error: 'Invalid Core 200S control request' }); return true;
+        }
+        // A request body might be delayed. Recheck freshness and heartbeat AFTER it
+        // arrives; never authorize a command from a once-fresh, now-stale snapshot.
+        const updatedAge = purifier ? now() - Date.parse(purifier.observedAt) : Infinity;
+        const heartbeatLost = lastBridgeHeartbeat === null || now() < lastBridgeHeartbeat
+          || now() - lastBridgeHeartbeat > HEARTBEAT_MAX_AGE_MS;
+        if (!purifier || updatedAge < 0 || updatedAge > LIVE_MAX_AGE_MS || heartbeatLost) {
+          json(res, 503, { error: 'Live device state or connected bridge no longer available' }); return true;
+        }
+        if (validPower && purifier.power !== data.expectedPower) {
+          json(res, 409, { error: 'Device power changed since this button was shown; refresh first' });
+          return true;
         }
         if ((validSpeed || validSleep) && purifier.power !== true) {
           json(res, 409, { error: 'Turn the purifier on before choosing a speed or sleep' }); return true;
