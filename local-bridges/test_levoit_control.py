@@ -21,6 +21,9 @@ class FakeDevice:
         self.power = True
         self.speed = 2
         self.mode = "manual"
+        self.actual_power = True
+        self.actual_speed = 2
+        self.actual_mode = "manual"
         self.fail_requests = False
         self.calls = []
 
@@ -28,11 +31,20 @@ class FakeDevice:
         self.calls.append(("update",))
         return True
 
+    async def call_bypassv2_api(self, method):
+        self.calls.append(("cloud", method))
+        assert method == "getPurifierStatus"
+        return {"code": 0, "result": {"code": 0, "result": {
+            "enabled": self.actual_power, "level": self.actual_speed,
+            "mode": self.actual_mode, "filter_life": 73,
+        }}}
+
     async def turn_on(self):
         self.calls.append(("on",))
         if self.fail_requests:
             return False
         self.power = True
+        self.actual_power = True
         return True
 
     async def turn_off(self):
@@ -40,6 +52,7 @@ class FakeDevice:
         if self.fail_requests:
             return False
         self.power = False
+        self.actual_power = False
         return True
 
     async def set_fan_speed(self, speed):
@@ -49,6 +62,8 @@ class FakeDevice:
         self.power = True
         self.speed = speed
         self.mode = "manual"
+        self.actual_speed = speed
+        self.actual_mode = "manual"
         return True
 
     async def set_sleep_mode(self):
@@ -57,6 +72,7 @@ class FakeDevice:
             return False
         self.power = True
         self.mode = "sleep"
+        self.actual_mode = "sleep"
         return True
 
 
@@ -86,7 +102,7 @@ class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(dev.power)
         self.assertTrue(await lab.execute_command(dev, {"kind": "power", "power": True}, StubMapping))
         self.assertTrue(dev.power)
-        self.assertEqual([call for call in dev.calls if call[0] != "update"], [("off",), ("on",)])
+        self.assertEqual([call for call in dev.calls if call[0] in ("on", "off")], [("off",), ("on",)])
 
     async def test_fan_speed_and_sleep_use_whitelisted_device_methods(self):
         dev = FakeDevice()
@@ -102,6 +118,19 @@ class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(("off",), dev.calls)
         self.assertNotIn(("on",), dev.calls)
         self.assertTrue(dev.power)
+
+    async def test_optimistic_cache_never_counts_as_cloud_readback(self):
+        dev = FakeDevice()
+        async def optimistic_only(speed):
+            dev.speed = speed
+            dev.mode = "manual"
+            return True
+        dev.set_fan_speed = optimistic_only
+        with patch.object(lab.asyncio, "sleep", new_callable=AsyncMock):
+            self.assertFalse(await lab.execute_command(
+                dev, {"kind": "speed", "speed": 3}, StubMapping))
+        self.assertEqual(dev.speed, 3)
+        self.assertEqual(dev.actual_speed, 2)
 
     async def test_invalid_commands_are_never_executed(self):
         dev = FakeDevice()
