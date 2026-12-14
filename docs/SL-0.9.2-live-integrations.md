@@ -1,3 +1,16 @@
+# Shady Lake 0.9.2 — Canonical CURRENT State (2026-12-14)
+
+**CURRENT owner directive:** Finish the existing GE stereo control panel as a genuinely two-way interface. Stop serializing fresh diagnostic test scripts and moving acceptance criteria. This CURRENT notice supersedes historical "--real-control locked" instructions recorded below, without rewriting past evidence.
+
+- **Local dev launch:** With the older preview stopped using Ctrl+C, run `git pull --ff-only && python local-bridges/run-local-lab.py --real-control` from `~/shady-lake` in the existing Python venv. VeSync and wall passphrase prompts are private. The explicitly requested `--real-control` flag enables authenticated **local only** live power/fan/Sleep commands; no Railway settings or deployment.
+- **Same existing GE dashboard:** Open `http://localhost:8787`, unlock the Levoit panel, then a separate actual click of FAN 3 sends the command. Existing power control reads **TURN OFF** when ON and **TURN ON** when OFF and requires explicit confirmation before OFF. The on-screen state updates from fresh cloud status (not cached device.state). Commands do not get retried/replayed. Browser intent, server compare-and-swap, and bridge pre-actuation cloud checks all apply.
+- **Proven:** Prior read-only sustained observation and Chrome preview rendering passed; mocked Python and JS regression passed on earlier branch heads. **Actual two-way physical actuation has NOT been witnessed/accepted in this version.** Final acceptance requires the owner to observe a real FAN 3 transition and matched fresh cloud status in the GE panel, without uncommanded power OFF. A PASS cloud acknowledgement alone does not prove physical execution.
+- **Important:** The original unexpected OFF has no established historical root cause. Any unexpected physical behavior requires stopping the local lab with Ctrl+C and withholding acceptance; never auto-retry. The owner explicitly requested restoring an opt-in two-way version after deciding that additional stand-alone test programs were a loop.
+- **Protected boundaries:** OA is paused, no OA repo edits; public Railway baseline remains 0.9.1, do not merge/deploy this dev branch without separate authorization. Keep credentials off chat/repository.
+- **No handoff drift:** Next agent should work from this state and current GitHub code. Do not send user through read-only diagnostic, independent Fan3 script, or new tests again by default. The final user interaction is the already-approved, supervised GE-panel command and observation.
+
+---
+
 # Shady Lake 0.9.2 — Atlas and Levoit live connections
 
 Status: **integration candidate**. This branch is intentionally separate from the approved 0.9.1 Railway production branch.
