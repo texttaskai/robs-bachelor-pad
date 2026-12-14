@@ -287,8 +287,8 @@ test('local server serves only approved page with locked-down headers', async ()
     const response = await fetch(base + '/');
     assert.equal(response.status, 200);
     assert.match(await response.text(), /SHADY/);
-    assert.match(response.headers.get('content-security-policy'), /script-src 'sha256-[^']+'/);
-    assert.match(response.headers.get('content-security-policy'), /connect-src 'none'/);
+    assert.match(response.headers.get('content-security-policy'), /script-src 'self' 'sha256-[^']+'/);
+    assert.match(response.headers.get('content-security-policy'), /connect-src 'self' https:\/\/api\.openai\.com/);
     assert.match(response.headers.get('content-security-policy'), /media-src 'self' blob:/);
     assert.match(response.headers.get('permissions-policy'), /microphone=\(self\)/);
     assert.match(response.headers.get('permissions-policy'), /camera=\(\)/);
@@ -300,6 +300,15 @@ test('local server serves only approved page with locked-down headers', async ()
     assert.equal((await health.json()).status, 'ok');
     assert.equal((await fetch(base + '/?test=1')).status, 200);
     assert.equal((await fetch(base + '/secrets')).status, 404);
+    const liveScript = await fetch(base + '/wall-live.js');
+    assert.equal(liveScript.status, 200);
+    assert.match(await liveScript.text(), /ATLAS \/ LIVE VOICE/);
+    assert.match(liveScript.headers.get('content-type'), /javascript/);
+    const capabilities = await (await fetch(base + '/api/live/status')).json();
+    assert.equal(capabilities.atlasConfigured, false);
+    assert.equal(capabilities.purifierConfigured, false);
+    assert.equal((await fetch(base + '/api/live/purifier')).status, 401);
+    assert.equal((await fetch(base + '/api/bridge/purifier', {method:'POST'})).status, 503);
     assert.equal((await fetch(base + '/', { method: 'POST' })).status, 405);
   } finally {
     child.kill('SIGTERM');
