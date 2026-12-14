@@ -113,6 +113,9 @@ class PreviewModeTests(unittest.TestCase):
     def test_default_preview_never_arms_hardware(self):
         self.assertFalse(lab.real_control_requested([]))
         self.assertTrue(lab.real_control_requested(["--real-control"]))
+        self.assertTrue(lab.real_control_requested(["--real-control", "--lan"]))
+        with self.assertRaises(ValueError):
+            lab.real_control_requested(["--lan"])
         with self.assertRaises(ValueError):
             lab.real_control_requested(["--other-flag"])
         with self.assertRaises(ValueError):
