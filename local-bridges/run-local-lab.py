@@ -176,7 +176,7 @@ def real_control_requested(args):
     """Default to preview; explicit command-line owner opt-in required."""
     if not args:
         return False
-    if args == ["--real-control"]:
+    if args in (["--real-control"], ["--real-control", "--lan"]):
         return True
     raise ValueError("Unknown or disallowed option")
 
@@ -186,10 +186,12 @@ async def main():
     try:
         real_control = real_control_requested(sys.argv[1:])
     except ValueError:
-        print("Invalid option. Run without flags for preview or with --real-control for the local-only live panel.")
+        print("Invalid option. Use --real-control for Chromebook or --real-control --lan for tablet.")
         return 2
     print("MODE:", "REAL HARDWARE CONTROL" if real_control else "PREVIEW / NO HARDWARE COMMANDS")
-    print("Private Chromebook-only test. No Railway deployment.\n")
+    lan = "--lan" in sys.argv[1:]
+    print("Chromebook LOCAL + TRUSTED HOME LAN" if lan else "Private Chromebook-only test.",
+          "No Railway deployment.\n")
     if not port_is_free():
         print("Port 8787 has an active or otherwise conflicting listener.")
         print("No process was stopped or replaced. Identify it with:")
@@ -216,7 +218,8 @@ async def main():
     token = secrets.token_hex(32)
     env = os.environ.copy()
     env.update({
-        "HOST": "127.0.0.1",
+        "HOST": "0.0.0.0" if lan else "127.0.0.1",
+        "WALL_LAN_HTTP": "true" if lan else "false",
         "PORT": str(PORT),
         "WALL_ACCESS_PASS": wall_pass,
         "WALL_SESSION_KEY": secrets.token_hex(32),
@@ -267,6 +270,11 @@ async def main():
                 raise RuntimeError("Local Node server did not become ready.")
 
             print("Open http://localhost:8787 in Chromebook Chrome, then refresh the page.")
+            if lan:
+                print("ANDROID TABLET: use http://<CHROMEBOOK-WIFI-IP>:8787 in Shady Lake APK.")
+                print("ChromeOS Settings > Developers > Linux > Port forwarding: enable TCP 8787.")
+                print("Only use a trusted private Wi-Fi network: HTTP LAN traffic is unencrypted.")
+                print("Turn off port forwarding and stop the bridge when not in use.")
             print("Tap LIVE DATA LOCKED in the Levoit panel and enter your chosen wall passphrase.")
             print("REAL CONTROLS ARMED: GE power/fan/Sleep keys can change the purifier."
                   if real_control else
