@@ -105,7 +105,7 @@ test('approved faceplate structure and a single valid inline script', () => {
   for (const expected of ['interior', 'exterior', 'doorbell-indoor', 'door-glass', 'hand-hour', 'hand-minute', 'interior-dial', 'exterior-dial']) {
     assert.ok(ids.includes(expected), 'missing ' + expected);
   }
-  assert.match(html, /GE STEREO EDITION 0\.9/);
+  assert.match(html, /GE STEREO EDITION 0\.9\.1/);
   assert.match(html, /SIMULATION ONLY/);
   assert.doesNotMatch(html, /<script[^>]+src=/);
 });
@@ -161,6 +161,17 @@ test('rotary knobs update values, preserve state and isolate arrow keys', () => 
   assert.equal(d.elements.get('interior-value').textContent, '100%');
   const reload = dashboard(store);
   assert.equal(reload.elements.get('interior-value').textContent, '100%');
+});
+
+test('wall-tablet landscape has a fixed viewport and retains both panels', () => {
+  assert.match(html, /GE Stereo 0\.9\.1/);
+  assert.match(html, /overflow:hidden;overscroll-behavior:none/);
+  assert.match(html, /height:calc\(100dvh - 10px\)/);
+  assert.match(html, /\.screen\[hidden\]\{display:none\}/);
+  assert.match(html, /\.tank-row\{display:grid/);
+  for (const id of ['launch-atlas','tank-fresh','tank-gray','tank-black','lounge-slide-out','lounge-slide-in','doorbell-indoor','speak-test','mic-record']) {
+    assert.ok(html.includes('id="'+id+'"'));
+  }
 });
 
 test('Atlas launcher is a user-tapped external ChatGPT link, not a public API key', () => {
