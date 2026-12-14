@@ -99,9 +99,9 @@ class PreviewModeTests(unittest.TestCase):
 class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
     async def test_power_off_and_back_on_use_explicit_methods(self):
         dev = FakeDevice()
-        self.assertTrue(await lab.execute_command(dev, {"kind": "power", "power": False}, StubMapping))
+        self.assertTrue(await lab.execute_command(dev, {"kind": "power", "power": False, "expectedPower": True}, StubMapping))
         self.assertFalse(dev.power)
-        self.assertTrue(await lab.execute_command(dev, {"kind": "power", "power": True}, StubMapping))
+        self.assertTrue(await lab.execute_command(dev, {"kind": "power", "power": True, "expectedPower": False}, StubMapping))
         self.assertTrue(dev.power)
         self.assertEqual([call for call in dev.calls if call[0] in ("on", "off")], [("off",), ("on",)])
 
@@ -133,6 +133,39 @@ class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(dev.speed, 3)
         self.assertEqual(dev.actual_speed, 2)
 
+    async def test_stale_power_command_is_rejected_before_actuation(self):
+        dev = FakeDevice()
+        # A button was displayed as ON -> OFF, but cloud now reports OFF.
+        dev.actual_power = False
+        self.assertFalse(await lab.execute_command(
+            dev, {"kind": "power", "power": False, "expectedPower": True}, StubMapping))
+        self.assertNotIn(("off",), dev.calls)
+        self.assertNotIn(("on",), dev.calls)
+
+    async def test_stale_power_target_cannot_reverse_an_on_transition(self):
+        dev = FakeDevice()
+        # User saw OFF and clicked TURN ON, but the device already switched ON.
+        self.assertFalse(await lab.execute_command(
+            dev, {"kind": "power", "power": True, "expectedPower": False}, StubMapping))
+        self.assertNotIn(("off",), dev.calls)
+        self.assertNotIn(("on",), dev.calls)
+
+    async def test_fan_speed_never_activates_an_already_off_device(self):
+        dev = FakeDevice()
+        dev.actual_power = False
+        self.assertFalse(await lab.execute_command(
+            dev, {"kind": "speed", "speed": 3}, StubMapping))
+        self.assertNotIn(("speed", 3), dev.calls)
+
+    async def test_missing_power_precondition_never_actuates(self):
+        dev = FakeDevice()
+        self.assertFalse(await lab.execute_command(
+            dev, {"kind": "power", "power": False}, StubMapping))
+        self.assertFalse(await lab.execute_command(
+            dev, {"kind": "power", "power": False, "expectedPower": False}, StubMapping))
+        self.assertNotIn(("off",), dev.calls)
+        self.assertNotIn(("on",), dev.calls)
+
     async def test_invalid_commands_are_never_executed(self):
         dev = FakeDevice()
         for bad in (
@@ -147,7 +180,7 @@ class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
     async def test_api_rejection_does_not_count_as_confirmation(self):
         dev = FakeDevice()
         dev.fail_requests = True
-        self.assertFalse(await lab.execute_command(dev, {"kind": "power", "power": False}, StubMapping))
+        self.assertFalse(await lab.execute_command(dev, {"kind": "power", "power": False, "expectedPower": True}, StubMapping))
         self.assertTrue(dev.power)
 
     async def test_unverified_device_state_is_not_accepted_as_success(self):
