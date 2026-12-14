@@ -279,12 +279,12 @@
       if (capabilities.purifierControlEnabled) {
         const status = data.command?.status;
         if (status === 'queued' || status === 'dispatched') parts.unshift('COMMAND PENDING');
-        if (status === 'confirmed') parts.push('COMMAND CONFIRMED');
+        if (status === 'confirmed') parts.push('FRESH CLOUD MATCH • CHECK PHYSICAL DEVICE');
         if (status === 'failed' || status === 'expired') parts.unshift(capabilities.purifierControlDryRun ? 'PREVIEW ONLY — NO DEVICE ACTION' : 'COMMAND NOT CONFIRMED');
         if (purifierButton) purifierButton.setAttribute('aria-pressed', String(data.power === true));
         fanButtons.forEach(b => b.setAttribute('aria-pressed', String(data.fan === ({1:'Low',2:'Medium',3:'High'})[Number(b.dataset.fan)])));
         if (fanCaption) fanCaption.textContent = capabilities.purifierControlDryRun
-          ? 'PREVIEW ONLY • NO HARDWARE COMMANDS' : 'LIVE CONTROL • DEVICE CONFIRMATION';
+          ? 'PREVIEW ONLY • NO HARDWARE COMMANDS' : 'LIVE CONTROL • CLOUD READBACK';
         if (environmentLamp) environmentLamp.textContent = capabilities.purifierControlDryRun
           ? 'LEVOIT / PREVIEW' : 'LEVOIT / LIVE';
       }
