@@ -64,7 +64,7 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
   const bridgeReady = !!(accessEnabled && env.PURIFIER_BRIDGE_TOKEN
     && env.PURIFIER_BRIDGE_TOKEN.length >= 32);
   const controlReady = !!(bridgeReady && env.PURIFIER_CONTROL_ENABLED === 'true');
-  const COMMAND_TTL_MS = 30000;
+  const COMMAND_TTL_MS = 60000;
   const QUEUE_TTL_MS = 8000;
   const HEARTBEAT_MAX_AGE_MS = 8000;
 
@@ -78,8 +78,16 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
   }
   function commandState() {
     if (!command) return null;
-    if ((command.status === 'queued' || command.status === 'dispatched') && now() >= command.expiresAt) {
+    const currentTime = now();
+    if ((command.status === 'queued' || command.status === 'dispatched') &&
+        currentTime >= command.expiresAt) {
       command.status = 'expired';
+      command.resolvedAt = currentTime;
+    }
+    // A completed command is a recent event, not permanent device state.
+    if (command.resolvedAt !== undefined && currentTime - command.resolvedAt > 15000) {
+      command = null;
+      return null;
     }
     return { id: command.id, status: command.status };
   }
@@ -198,6 +206,7 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
           purifier = null;
           if (command && (command.status === 'queued' || command.status === 'dispatched')) {
             command.status = 'failed';
+            command.resolvedAt = now();
           }
           json(res, 200, { received: true, status: 'unavailable' });
           return true;
@@ -311,6 +320,7 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
           json(res, 409, { error: 'Unknown, expired, or already resolved command' }); return true;
         }
         command.status = data.ok ? 'confirmed' : 'failed';
+        command.resolvedAt = now();
         json(res, 200, { received: true });
       } catch { json(res, 400, { error: 'Invalid acknowledgement' }); }
       return true;
@@ -319,7 +329,12 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
     if (pathname === '/api/live/purifier' && req.method === 'GET') {
       if (!requireSession(req, res)) return true;
       if (!bridgeReady) { json(res, 503, { status: 'not_configured' }); return true; }
-      if (!purifier) { json(res, 200, { status: 'no_reading' }); return true; }
+      if (!purifier) {
+        json(res, 200, {
+          status: 'no_reading', ...(controlReady ? { command: commandState() } : {})
+        });
+        return true;
+      }
       const age = now() - Date.parse(purifier.observedAt);
       const control = controlReady ? commandState() : null;
       const bridgeMissing = controlReady && (lastBridgeHeartbeat === null ||
