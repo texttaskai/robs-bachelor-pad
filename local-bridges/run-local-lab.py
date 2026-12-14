@@ -22,6 +22,7 @@ import sys
 import urllib.request
 
 from pyvesync import VeSync
+from core200s_evidence import read_core200s_cloud
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = 8787
@@ -91,19 +92,25 @@ async def execute_command(device, message, mapping):
     if result is False:
         return False
     for attempt in range(4):
-        await device.update()
-        if matches(mapping.normalize(device)):
-            return True
+        # set_fan_speed mutates pyvesync state optimistically. Never verify from that cache.
+        try:
+            fresh = await read_core200s_cloud(device)
+            if matches(fresh):
+                return True
+        except Exception:
+            pass
         if attempt < 3:
             await asyncio.sleep(1.5)
     return False
 
 
 def real_control_requested(args):
-    """Default to non-actuating preview; explicit CLI opt-in required."""
-    if any(arg != "--real-control" for arg in args):
-        raise ValueError("Unknown CLI option")
-    return "--real-control" in args
+    """Fail closed: physical controls suspended until telemetry incident accepted."""
+    if not args:
+        return False
+    if args == ["--real-control"]:
+        raise ValueError("Physical actuation suspended pending independent telemetry acceptance")
+    raise ValueError("Unknown or disallowed option")
 
 
 async def main():
@@ -111,7 +118,8 @@ async def main():
     try:
         real_control = real_control_requested(sys.argv[1:])
     except ValueError:
-        print("Unknown argument. Use no flags for safe preview, or --real-control after acceptance.")
+        print("Physical actuation suspended while telemetry incident is open.")
+        print("Run without flags for a safe, non-actuating command preview.")
         return 2
     print("MODE:", "REAL HARDWARE CONTROL" if real_control else "PREVIEW / NO HARDWARE COMMANDS")
     print("Private Chromebook-only test. No Railway deployment.\n")
@@ -159,9 +167,13 @@ async def main():
             print("VeSync login not accepted. Nothing saved.")
             return 1
         await manager.get_devices()
-        await manager.update()
         device = mapping.select_purifier(manager, "")
-        state = mapping.normalize(device)
+        try:
+            state = await read_core200s_cloud(device)
+        except Exception as exc:
+            print("Initial cloud response unavailable (" + type(exc).__name__ + ").")
+            print("No cached state will be published. Hardware control disabled.")
+            return 2
         print("Verified supported Core 200S; starting local-only wall server.")
 
         server = subprocess.Popen(["node", "server.mjs"], cwd=str(ROOT), env=env)
@@ -179,18 +191,18 @@ async def main():
 
             print("Open http://localhost:8787 in Chromebook Chrome, then refresh the page.")
             print("Tap LIVE DATA LOCKED in the Levoit panel and enter your chosen wall passphrase.")
-            print("Power and fan keys are available after private unlock.")
+            print("Dashboard keys are PREVIEW ONLY. No physical command permitted.")
             print("DEFAULT PREVIEW: button commands are logged but NEVER sent to the purifier."
                   if not real_control else
                   "REAL CONTROL ARMED: button commands can change physical purifier state.")
-            print("S means Sleep. No confirmation without physical device observation.")
+            print("Cloud readings do not independently prove physical device state.")
             print("Stop the lab with Ctrl+C. No credentials are stored on disk.\n")
 
             # Initial reading precedes all control. Loopback is the only command carrier.
             await asyncio.to_thread(send_local, token, state)
             print("Core 200S:", "ON" if state["power"] else "OFF",
                   "|", state["fan"], "| filter", state["filterPercent"],
-                  "% | sent to LOCAL dashboard", flush=True)
+                  "% | FRESH CLOUD REPORT sent to LOCAL dashboard", flush=True)
 
             loop = asyncio.get_running_loop()
             next_refresh = loop.time() + 60
@@ -214,7 +226,7 @@ async def main():
                         else:
                             try:
                                 verified = await execute_command(device, message, mapping)
-                                state = mapping.normalize(device)
+                                state = await read_core200s_cloud(device)
                                 await asyncio.to_thread(send_local, token, state)
                             except Exception as exc:
                                 print("Device confirmation unavailable (" + type(exc).__name__ + ").",
@@ -235,15 +247,14 @@ async def main():
 
                 if loop.time() >= next_refresh:
                     try:
-                        await manager.update()
                         device = mapping.select_purifier(manager, "")
-                        state = mapping.normalize(device)
+                        state = await read_core200s_cloud(device)
                         await asyncio.to_thread(send_local, token, state)
-                        print("Device status refreshed:", state["power"], state["fan"],
+                        print("Direct cloud refresh:", state["power"], state["fan"],
                               "filter", state["filterPercent"], flush=True)
                     except Exception as exc:
-                        print("Telemetry refresh failed (" + type(exc).__name__ + ").",
-                              flush=True)
+                        print("DIRECT CLOUD REFRESH FAILED (" + type(exc).__name__ +
+                              "). Cached data NOT republished.", flush=True)
                     next_refresh = loop.time() + 60
                 await asyncio.sleep(2)
         finally:
