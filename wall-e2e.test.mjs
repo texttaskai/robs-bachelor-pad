@@ -86,6 +86,7 @@ test('real GE buttons round-trip ON, speed 1/2/3, Sleep, OFF, and ON with live r
   const document = {
     readyState: 'complete',
     hidden: false,
+    addEventListener() {},
     getElementById(id) { return elements.get(id) || null; },
     querySelectorAll(query) { return query === '[data-fan]' ? fans : []; },
     querySelector() { return new Element(); },

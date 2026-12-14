@@ -444,6 +444,25 @@
       ? 'PURIFIER PREVIEW ONLY • NO DEVICE COMMANDS' : 'LEVOIT REAL CONTROL • OTHER CONTROLS DEMO';
   }
 
+  function resumePurifierPolling() {
+    if (!capabilities?.purifierConfigured || document.hidden) return;
+    syncRealControls(null);
+    const pendingRefresh = refreshInFlight;
+    // A response started before suspension may describe the old device state.
+    // Refresh again once it settles, without allowing overlapping reads.
+    if (pendingRefresh) {
+      void pendingRefresh.finally(() => {
+        if (!document.hidden) void refreshPurifier();
+      });
+    } else {
+      void refreshPurifier();
+    }
+    if (polling === null) {
+      polling = setInterval(() => { if (!document.hidden) void refreshPurifier(); },
+        capabilities.purifierControlEnabled ? 2000 : 30000);
+    }
+  }
+
   async function init() {
     if (!launch || !purifierLabel) return;
     try { capabilities = await jsonFetch('/api/live/status'); } catch { return; }
@@ -464,18 +483,21 @@
       if (purifierButton) purifierButton.addEventListener('click', () => {
         setTimeout(refreshPurifier, 0);
       });
-      await refreshPurifier();
-      polling = setInterval(() => { if (!document.hidden) refreshPurifier(); },
-        capabilities.purifierControlEnabled ? 2000 : 30000);
+      resumePurifierPolling();
     } else {
       purifierLabel.textContent = savedPurifierText;
     }
   }
 
   window.addEventListener('pagehide', () => {
-    if (polling) clearInterval(polling);
+    if (polling !== null) clearInterval(polling);
+    polling = null;
     stopAtlas();
   });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) resumePurifierPolling();
+  });
+  document.addEventListener('visibilitychange', resumePurifierPolling);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

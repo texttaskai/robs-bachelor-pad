@@ -48,10 +48,12 @@ async function openDashboard(initial, next, preview = true) {
   const calls = [];
   let reads = 0;
   let pollHandler = null;
+  const lifecycle = {};
   let sleepButton = null;
   const readings = [initial, ...(Array.isArray(next) ? next : [next])];
   const document = {
     readyState: 'complete',
+    addEventListener(name, callback) { lifecycle[name] = callback; },
     getElementById: id => elements.get(id) || null,
     querySelectorAll: q => q === '[data-fan]' ? fan : [],
     querySelector: () => new Node(),
@@ -89,10 +91,10 @@ async function openDashboard(initial, next, preview = true) {
     }
     throw new Error('Unexpected network path: ' + path);
   };
-  const window = { addEventListener() {}, confirm: () => true };
+  const window = { addEventListener(name, callback) { lifecycle[name] = callback; }, confirm: () => true };
   runInNewContext(source, {
     window, document, fetch, setInterval(handler) { pollHandler = handler; return 1; },
-    clearInterval() {}, setTimeout() {}, navigator: {}, Date, console,
+    clearInterval() { pollHandler = null; }, setTimeout() {}, navigator: {}, Date, console,
   });
   for (let n = 0; n < 6; n++) await setImmediate();
   assert.equal(purifier.disabled, false);
@@ -101,7 +103,7 @@ async function openDashboard(initial, next, preview = true) {
     pollHandler();
     for (let n = 0; n < 8; n++) await setImmediate();
   };
-  return { purifier, label, fan, calls, poll, get sleep() { return sleepButton; } };
+  return { purifier, label, fan, calls, poll, lifecycle, document, get sleep() { return sleepButton; } };
 }
 
 test('displayed TURN ON cannot become OFF when the cloud changes before POST', async () => {
@@ -220,4 +222,33 @@ test('lost cloud reading clears all pressed buttons and blocks controls', async 
   assert.ok(d.fan.every(b => b.attributes['aria-pressed'] === 'false' && b.disabled));
   assert.equal(d.sleep.attributes['aria-pressed'], 'false');
   assert.match(d.label.textContent, /LAST COMMAND NOT VERIFIED/);
+});
+
+
+test('restoring the actual GE page rearms polling and replaces old ON state without commanding the device', async () => {
+  const { purifier, fan, calls, lifecycle, poll } = await openDashboard(true, [false, true], false);
+  assert.equal(purifier.textContent, 'TURN OFF');
+  lifecycle.pagehide({persisted:true});
+  await assert.rejects(poll(), /No dashboard poll listener/);
+  lifecycle.pageshow({persisted:true});
+  for (let n = 0; n < 8; n++) await setImmediate();
+  assert.equal(purifier.textContent, 'TURN ON');
+  assert.equal(fan[0].disabled, true);
+  await poll();
+  assert.equal(purifier.textContent, 'TURN OFF');
+  assert.deepEqual(calls, []);
+});
+
+test('returning from another tab refreshes OFF immediately without commanding the device', async () => {
+  const { purifier, calls, lifecycle, document } = await openDashboard(true, false, false);
+  assert.equal(purifier.textContent, 'TURN OFF');
+  document.hidden = true;
+  lifecycle.visibilitychange();
+  for (let n = 0; n < 8; n++) await setImmediate();
+  assert.equal(purifier.textContent, 'TURN OFF');
+  document.hidden = false;
+  lifecycle.visibilitychange();
+  for (let n = 0; n < 8; n++) await setImmediate();
+  assert.equal(purifier.textContent, 'TURN ON');
+  assert.deepEqual(calls, []);
 });
