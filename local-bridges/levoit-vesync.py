@@ -52,22 +52,35 @@ def select_purifier(manager, expected_name):
 
 
 def normalize(device):
-    """Only documented pyvesync 3.x fields; unknown sensor readings stay None."""
-    state = device.state
-    # The owner's Core 200S has NO built-in PM2.5/air-quality sensor.
-    # Never borrow VeSync's home-screen outdoor air numbers as device readings.
-    model = str(getattr(device, "device_type", "")).lower().replace(" ", "")
-    is_core200s = model.startswith("core200s")
-    return {
-        "power": device.is_on if isinstance(device.is_on, bool) else None,
-        "pm25": None if is_core200s else numeric_or_none(getattr(state, "pm25", None), 0, 1000),
-        # air_quality_level is a 1..4 rating, NOT a 0..500 EPA AQI value.
-        "aqi": None,
-        "filterPercent": numeric_or_none(getattr(state, "filter_life", None), 0, 100),
-        "fan": safe_string(getattr(state, "fan_level", None)),
-        "mode": safe_string(getattr(state, "mode", None)),
-    }
+    """Core 200S device-state mapping. No outdoor air data or fabricated indoor sensors."""
+    model = "".join(c.lower() for c in str(getattr(device, "device_type", "")) if c.isalnum())
+    name = "".join(c.lower() for c in str(getattr(device, "device_name", "")) if c.isalnum())
+    if not (model.startswith("core200s") or name.startswith("core200s")):
+        raise ValueError("Only the confirmed Core 200S is allowed on this bridge.")
 
+    state = device.state
+    raw_mode = getattr(state, "mode", None)
+    raw_mode = getattr(raw_mode, "value", raw_mode)
+    mode = str(raw_mode).lower() if raw_mode is not None else None
+    mode = mode if mode in ("manual", "sleep") else None
+
+    raw_fan = getattr(state, "fan_level", None)
+    fan = {1: "Low", 2: "Medium", 3: "High"}.get(raw_fan) if isinstance(raw_fan, int) and not isinstance(raw_fan, bool) else None
+    if mode == "sleep":
+        fan = "Sleep"
+
+    power = device.is_on if isinstance(device.is_on, bool) else None
+    if power is False:
+        fan = None  # An old speed setting is not proof that an off purifier is running.
+
+    return {
+        "power": power,
+        "pm25": None,  # Core 200S does not measure indoor PM2.5.
+        "aqi": None,   # VeSync's outdoor AQI belongs to a different source.
+        "filterPercent": numeric_or_none(getattr(state, "filter_life", None), 0, 100),
+        "fan": fan,
+        "mode": mode,
+    }
 
 def send(url, token, state):
     payload = json.dumps(state, separators=(",", ":")).encode("utf-8")
