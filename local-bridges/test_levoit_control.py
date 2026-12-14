@@ -87,6 +87,14 @@ class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await lab.execute_command(dev, {"kind": "sleep"}, StubMapping))
         self.assertEqual(dev.mode, "sleep")
 
+    async def test_fan_three_never_invokes_power_off(self):
+        dev = FakeDevice()
+        self.assertTrue(await lab.execute_command(dev, {"kind": "speed", "speed": 3}, StubMapping))
+        self.assertIn(("speed", 3), dev.calls)
+        self.assertNotIn(("off",), dev.calls)
+        self.assertNotIn(("on",), dev.calls)
+        self.assertTrue(dev.power)
+
     async def test_invalid_commands_are_never_executed(self):
         dev = FakeDevice()
         for bad in (
