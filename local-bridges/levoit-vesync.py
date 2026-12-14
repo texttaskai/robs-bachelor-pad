@@ -119,7 +119,10 @@ async def main():
         time_zone=os.environ.get("VESYNC_TIME_ZONE", "America/Chicago"),
     ) as manager:
         await manager.login()
-        print("VeSync account connected. Reading only; no device control.")
+        if not manager.enabled:
+            raise RuntimeError("VeSync login not enabled; verify credentials locally.")
+        await manager.get_devices()
+        print("VeSync account connected and devices discovered. Reading only; no device control.")
         while True:
             try:
                 await manager.update()
