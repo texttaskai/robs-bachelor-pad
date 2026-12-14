@@ -15,6 +15,7 @@ import sys
 import urllib.request
 
 from pyvesync import VeSync
+from vesync_auth_failure import login_failure_message
 from core200s_evidence import read_core200s_cloud, CloudStatusUnavailable
 
 
@@ -80,9 +81,13 @@ async def session_probe(username, password, mapping, label, expected):
         username=username, password=password,
         country_code="US", time_zone="America/Chicago", redact=True,
     ) as manager:
-        await manager.login()
+        try:
+            await manager.login()
+        except Exception as exc:
+            print("READ-ONLY LOGIN FAILED:", login_failure_message(exc), flush=True)
+            return None
         if not manager.enabled:
-            print("VeSync authentication not accepted.", flush=True)
+            print("VeSync session was not enabled. No device commands issued.", flush=True)
             return None
         await manager.get_devices()
         device = mapping.select_purifier(manager, "")
