@@ -21,3 +21,5 @@ jobs:
         run: node --check wall-live.js && node --check live-services.mjs && node --check local-bridges/levoit-home-assistant.mjs && node --check server.mjs
       - name: Syntax-check direct VeSync bridge
         run: python3 -m py_compile local-bridges/levoit-vesync.py
+      - name: Verify Core 200S sensor boundary
+        run: python3 -m unittest discover -s local-bridges -p 'test_levoit_vesync.py' -v
