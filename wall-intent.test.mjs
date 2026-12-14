@@ -118,3 +118,12 @@ test('real GE power control remains explicit and captures current state', async 
   await purifier.dispatch('click');
   assert.deepEqual(calls, [{ kind: 'power', power: false, expectedPower: true }]);
 });
+
+test('real GE OFF state displays TURN ON and queues one explicit ON command', async () => {
+  const { purifier, fan, calls } = await openDashboard(false, false, false);
+  assert.equal(purifier.textContent, 'TURN ON');
+  assert.equal(purifier.disabled, false);
+  assert.equal(fan[2].disabled, true);
+  await purifier.dispatch('click');
+  assert.deepEqual(calls, [{ kind: 'power', power: true, expectedPower: false }]);
+});
