@@ -188,6 +188,79 @@ test('power compare-and-swap blocks stale button intentions and same-state actio
   } finally {server.close();}
 });
 
+test('full private API round-trip OFF ON speeds 1/2/3 and sleep reflects fresh telemetry', async () => {
+  const { server, base } = await start(control);
+  try {
+    const cookie = await unlock(base);
+    const wall = { Cookie: cookie };
+    const commandPath = '/api/live/purifier/command';
+    const bridgePath = '/api/bridge/purifier';
+    const reported = async () => (await fetch(base + '/api/live/purifier', {headers:wall})).json();
+    const apply = async (requestBody, expectedCommand, state) => {
+      const request = await request(base, commandPath, requestBody, wall);
+      assert.equal(request.status, 202);
+      const queued = await request.json();
+      const dispatched = await (await fetch(base + '/api/bridge/purifier/command', {
+        headers: bearer
+      })).json();
+      assert.deepEqual(dispatched, {status:'command', id:queued.id, ...expectedCommand});
+      assert.equal((await requestFn(bridgePath, state)).status, 200);
+      assert.equal((await requestFn('/api/bridge/purifier/ack',
+        {id:queued.id, ok:true})).status, 200);
+      const latest = await reported();
+      assert.equal(latest.status, 'live');
+      assert.deepEqual(latest.command, {id:queued.id, status:'confirmed'});
+      assert.equal(latest.power, state.power);
+      assert.equal(latest.fan, state.fan);
+      assert.equal(latest.mode, state.mode);
+    };
+    const requestFn = (path, payload) => request(base, path, payload, bearer);
+    const low = {power:true, fan:'Low', mode:'manual', filterPercent:73};
+    const off = {power:false, fan:null, mode:null, filterPercent:73};
+    assert.equal((await requestFn(bridgePath, low)).status,200);
+    await fetch(base + '/api/bridge/purifier/command', {headers:bearer});
+    await apply(
+      {kind:'power',power:false,expectedPower:true},
+      {kind:'power',power:false,expectedPower:true}, off
+    );
+    await apply(
+      {kind:'power',power:true,expectedPower:false},
+      {kind:'power',power:true,expectedPower:false}, low
+    );
+    for (const [speed, fan] of [[1,'Low'],[2,'Medium'],[3,'High']]) {
+      await apply(
+        {kind:'speed',speed}, {kind:'speed',speed},
+        {power:true, fan, mode:'manual', filterPercent:73}
+      );
+    }
+    await apply(
+      {kind:'sleep'}, {kind:'sleep'},
+      {power:true, fan:'Sleep', mode:'sleep', filterPercent:73}
+    );
+  } finally {server.close();}
+});
+
+test('completed command is not falsely displayed as permanent success', async () => {
+  let clock = Date.parse('2026-12-14T21:00:00Z');
+  const { server, base } = await start(control, () => clock);
+  try {
+    const cookie = await unlock(base);
+    const wall = {Cookie:cookie};
+    assert.equal((await request(base,'/api/bridge/purifier',livePayload,bearer)).status,200);
+    await fetch(base + '/api/bridge/purifier/command',{headers:bearer});
+    const resp = await request(base,'/api/live/purifier/command',
+      {kind:'power',power:false,expectedPower:true},wall);
+    assert.equal(resp.status,202);
+    const queued = await resp.json();
+    await fetch(base + '/api/bridge/purifier/command',{headers:bearer});
+    assert.equal((await request(base,'/api/bridge/purifier/ack',
+      {id:queued.id,ok:true},bearer)).status,200);
+    assert.equal((await (await fetch(base + '/api/live/purifier',{headers:wall})).json()).command.status,'confirmed');
+    clock += 16000;
+    assert.equal((await (await fetch(base + '/api/live/purifier',{headers:wall})).json()).command, null);
+  } finally {server.close();}
+});
+
 test('undelivered commands expire instead of running late or replaying', async () => {
   let clock = Date.parse('2026-12-14T19:00:00Z');
   const { server, base } = await start(control, () => clock);
