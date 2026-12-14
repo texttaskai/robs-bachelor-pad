@@ -59,6 +59,7 @@ test('only unlocked wall can submit one strictly validated real command; bridge 
       { Cookie: cookie, Origin: 'https://bad.example' })).status, 403);
     assert.equal((await request(base, path, power, { Cookie: cookie })).status, 503);
     assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
+    assert.equal((await fetch(base + '/api/bridge/purifier/command', { headers: bearer })).status, 200);
     for (const invalid of [
       { kind: 'toggle' }, { kind: 'speed', speed: 4 },
       { kind: 'speed', speed: '1' }, { kind: 'power', power: 'true' },
