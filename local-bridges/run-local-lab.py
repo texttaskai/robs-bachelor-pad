@@ -5,7 +5,8 @@ After stopping the normal `npm start` server with Ctrl+C:
 
 Login details and wall passphrase are typed privately and kept in process memory.
 The Node dashboard is bound to 127.0.0.1; telemetry never goes to Railway.
-No power/fan control is issued to the purifier.
+After the owner unlocks the local dashboard, its power/fan keys can command
+only the selected Core 200S. Commands are not repeated or queued while offline.
 """
 import asyncio
 import getpass
@@ -43,7 +44,7 @@ def port_is_free():
 def check_server():
     with urllib.request.urlopen(BASE + "/api/live/status", timeout=2) as response:
         data = json.load(response)
-    if not data.get("purifierConfigured") or data.get("atlasConfigured"):
+    if not data.get("purifierConfigured") or not data.get("purifierControlEnabled") or data.get("atlasConfigured"):
         raise RuntimeError("Local server is not in expected purifier-only test mode.")
 
 def send_local(token, state):
@@ -58,9 +59,48 @@ def send_local(token, state):
         if response.status != 200:
             raise RuntimeError("Local bridge did not accept telemetry.")
 
+def request_local(token, path, data=None):
+    payload = json.dumps(data, separators=(",", ":")).encode("utf-8") if data is not None else None
+    req = urllib.request.Request(
+        BASE + path, data=payload, method="POST" if data is not None else "GET",
+        headers={"Authorization": "Bearer " + token,
+                 "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=8) as response:
+        return json.load(response)
+
+
+async def execute_command(device, message, mapping):
+    """Issue one whitelisted device command and verify refreshed device state."""
+    kind = message.get("kind")
+    if kind == "power" and isinstance(message.get("power"), bool):
+        expected = message["power"]
+        result = await (device.turn_on() if expected else device.turn_off())
+        matches = lambda state: state["power"] is expected
+    elif kind == "speed" and type(message.get("speed")) is int and message["speed"] in (1, 2, 3):
+        speed = message["speed"]
+        result = await device.set_fan_speed(speed)
+        matches = lambda state: state["power"] is True and state["fan"] == {1: "Low", 2: "Medium", 3: "High"}[speed] and state["mode"] == "manual"
+    elif kind == "sleep":
+        result = await device.set_sleep_mode()
+        matches = lambda state: state["power"] is True and state["mode"] == "sleep"
+    else:
+        return False
+    # Never infer success solely from the API command acknowledgement.
+    if result is False:
+        return False
+    for attempt in range(4):
+        await device.update()
+        if matches(mapping.normalize(device)):
+            return True
+        if attempt < 3:
+            await asyncio.sleep(1.5)
+    return False
+
+
 async def main():
     print("SHADY LAKE 0.9.2 | LOCAL LIVE PURIFIER LAB")
-    print("Private Chromebook-only test. No Railway deployment or hardware control.\\n")
+    print("Private Chromebook-only test. No Railway deployment. Controls require your unlock.\n")
     if not port_is_free():
         print("Port 8787 is already in use. Stop the existing npm server with Ctrl+C first.")
         return 1
@@ -89,11 +129,12 @@ async def main():
         "WALL_ACCESS_PASS": wall_pass,
         "WALL_SESSION_KEY": secrets.token_hex(32),
         "PURIFIER_BRIDGE_TOKEN": token,
+        "PURIFIER_CONTROL_ENABLED": "true",
         "OPENAI_API_KEY": "",
         "ATLAS_INSTRUCTIONS": "",
     })
 
-    print("Connecting to the real purifier (read-only)...")
+    print("Connecting to Core 200S (initial read-only verification)...")
     async with VeSync(
         username=username, password=password,
         country_code="US", time_zone="America/Chicago", redact=True,
@@ -123,21 +164,56 @@ async def main():
 
             print("Open http://localhost:8787 in Chromebook Chrome, then refresh the page.")
             print("Tap LIVE DATA LOCKED in the Levoit panel and enter your chosen wall passphrase.")
-            print("Only real Core 200S readings will be shown; the POWER/FAN buttons remain demo.")
-            print("Stop the lab with Ctrl+C. No credentials are stored on disk.\\n")
+            print("Real POWER and FAN 1/2/3 buttons are now available after private unlock.")
+            print("S means Sleep. Device responses are checked before commands are confirmed.")
+            print("Stop the lab with Ctrl+C. No credentials are stored on disk.\n")
 
+            # Initial reading precedes all control. Loopback is the only command carrier.
+            await asyncio.to_thread(send_local, token, state)
+            print("Core 200S:", "ON" if state["power"] else "OFF",
+                  "|", state["fan"], "| filter", state["filterPercent"],
+                  "% | sent to LOCAL dashboard", flush=True)
+
+            loop = asyncio.get_running_loop()
+            next_refresh = loop.time() + 60
             while True:
                 try:
-                    state = mapping.normalize(mapping.select_purifier(manager, ""))
-                    await asyncio.to_thread(send_local, token, state)
-                    power = "ON" if state["power"] else "OFF" if state["power"] is False else "UNKNOWN"
-                    print("Core 200S:", power, "|", state["fan"] or "Fan unknown",
-                          "| filter", str(state["filterPercent"]) + "%" if state["filterPercent"] is not None else "unknown",
-                          "| sent to LOCAL dashboard", flush=True)
+                    message = await asyncio.to_thread(
+                        request_local, token, "/api/bridge/purifier/command"
+                    )
+                    if message.get("status") == "command":
+                        device = mapping.select_purifier(manager, "")
+                        verified = False
+                        try:
+                            verified = await execute_command(device, message, mapping)
+                            state = mapping.normalize(device)
+                            await asyncio.to_thread(send_local, token, state)
+                        except Exception as exc:
+                            print("Device confirmation unavailable (" + type(exc).__name__ + ").", flush=True)
+                        await asyncio.to_thread(
+                            request_local, token, "/api/bridge/purifier/ack",
+                            {"id": message["id"], "ok": verified}
+                        )
+                        print("Command", message["kind"], "CONFIRMED" if verified else "NOT CONFIRMED",
+                              "by device readback.", flush=True)
+                        next_refresh = loop.time() + 60
                 except Exception as exc:
-                    print("Telemetry cycle failed (" + type(exc).__name__ + "); screen will go stale.", flush=True)
-                await asyncio.sleep(60)
-                await manager.update()
+                    print("Local command channel unavailable (" + type(exc).__name__ + ").",
+                          flush=True)
+
+                if loop.time() >= next_refresh:
+                    try:
+                        await manager.update()
+                        device = mapping.select_purifier(manager, "")
+                        state = mapping.normalize(device)
+                        await asyncio.to_thread(send_local, token, state)
+                        print("Device status refreshed:", state["power"], state["fan"],
+                              "filter", state["filterPercent"], flush=True)
+                    except Exception as exc:
+                        print("Telemetry refresh failed (" + type(exc).__name__ + ").",
+                              flush=True)
+                    next_refresh = loop.time() + 60
+                await asyncio.sleep(2)
         finally:
             if server.poll() is None:
                 server.terminate()
@@ -153,7 +229,7 @@ if __name__ == "__main__":
     try:
         sys.exit(asyncio.run(main()))
     except (KeyboardInterrupt, EOFError):
-        print("\\nLocal live lab stopped. No credentials saved.")
+        print("\nLocal live lab stopped. No credentials saved.")
         sys.exit(0)
     except Exception as exc:
         # Upstream exception messages may contain account or request details: never echo them.
