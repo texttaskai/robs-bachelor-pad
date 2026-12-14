@@ -6,7 +6,8 @@
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
-        android:label="Shady Lake Wall FIX"
+        android:label="@string/app_name"
+        android:icon="@drawable/shady_lake_icon"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true">
         <activity android:name="com.texttaskai.shadylake.wall.MainActivity"
