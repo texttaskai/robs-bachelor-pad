@@ -71,6 +71,14 @@ class StubMapping:
         }
 
 
+class PreviewModeTests(unittest.TestCase):
+    def test_default_preview_never_arms_hardware(self):
+        self.assertFalse(lab.real_control_requested([]))
+        self.assertTrue(lab.real_control_requested(["--real-control"]))
+        with self.assertRaises(ValueError):
+            lab.real_control_requested(["--other-flag"])
+
+
 class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
     async def test_power_off_and_back_on_use_explicit_methods(self):
         dev = FakeDevice()
