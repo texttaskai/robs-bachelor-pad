@@ -6,6 +6,6 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test.mjs live-services.test.mjs live-control.test.mjs"
+    "test": "node --test test.mjs live-services.test.mjs live-control.test.mjs wall-intent.test.mjs"
   }
 }
