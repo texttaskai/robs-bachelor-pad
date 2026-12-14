@@ -36,7 +36,11 @@ Owner-supplied VeSync device-list screenshot confirms **Core 200S Series**, assi
 
 **Supported first-release read-only fields:** device ON/OFF, fan speed, mode and remaining filter life when VeSync returns them. The **Core 200S has no built-in air-quality/PM2.5 sensor**. Thus the VeSync home-banner AQI and PM2.5 values (and outdoor weather/humidity) must NOT be represented as indoor purifier telemetry. For this model, the direct bridge explicitly forces PM2.5 and AQI unavailable, rather than fabricating sensor values.
 
-**Owner screenshot — device-control page confirmed:** The app identifies **Core 200S Series** with **Medium** fan mode selected and the blue power icon shown. It lists **Low, Med, High, Sleep** settings. The PM2.5 number `2` is explicitly labeled **Outdoor PM2.5**, and pollen is **Low**; neither is an indoor Core 200S reading. Filter life is not visible in this screenshot and stays unknown until the live VeSync API returns it. In our read-only integration, the documented Core 200S `fan_level` 1/2/3 maps to Low/Medium/High, and Sleep overrides fan level; a powered-off unit never claims a running fan. No device control is activated by this release.
+**Owner screenshot — device-control page confirmed:** The app identifies **Core 200S Series** with **Medium** fan mode selected and the blue power icon shown. It lists **Low, Med, High, Sleep** settings. The PM2.5 number `2` is explicitly labeled **Outdoor PM2.5**, and pollen is **Low**; neither is an indoor Core 200S reading. Filter life is not visible in this screenshot; live Chromebook VeSync discovery subsequently confirmed 73% remaining. In our read-only integration, the documented Core 200S `fan_level` 1/2/3 maps to Low/Medium/High, and Sleep overrides fan level; a powered-off unit never claims a running fan. No device control is activated by this release.
+
+## Live hardware discovery checkpoint (2026-12-14)
+
+The owner completed the Chromebook Linux setup on x86_64 with Python 3.13.5 and pyvesync 3.6.0; Git 2.47.3 retrieved the isolated feature branch. The locally run Python unit suite reported 5 tests passed. Direct authenticated, read-only discovery via `local-bridges/check-vesync.py` then reported exactly one supported purifier: `Core 200S Series`, model `Core200S`, power `True`, fan level `2` (Medium), mode `manual`, filter life `73`. No command changed hardware settings, and no device reading was sent to Railway. This is a successful local hardware-discovery qualification, **not** yet end-to-end telemetry acceptance or a production deployment.
 
 ## Levoit live telemetry pathway
 
@@ -46,7 +50,7 @@ The recommended first source is Home Assistant's built-in VeSync integration for
 
 **Simpler path — direct VeSync app bridge (no Home Assistant required):**
 
-If the purifier appears in the **VeSync** app and its model is supported by pyvesync 3.6+, use `local-bridges/levoit-vesync.py` on the trusted Windows laptop. It reads supported power, PM2.5, filter percentage, fan level and mode through the VeSync cloud API, then sends selected readings to the private Railway bridge endpoint. Air-quality **level** (1–4) is *not* falsely reported as the 0–500 EPA AQI index. No purifier control methods are called.
+If the purifier appears in the **VeSync** app and its model is supported by pyvesync 3.6+, use `local-bridges/levoit-vesync.py` on the trusted Chromebook Linux environment. It reads supported power, PM2.5, filter percentage, fan level and mode through the VeSync cloud API, then sends selected readings to the private Railway bridge endpoint. Air-quality **level** (1–4) is *not* falsely reported as the 0–500 EPA AQI index. No purifier control methods are called.
 
 Install locally with Python 3.11+ and `python -m pip install "pyvesync>=3.6,<4"`. Set local environment variables `VESYNC_USERNAME`, `VESYNC_PASSWORD`, `SL_WALL_BASE_URL` and `PURIFIER_BRIDGE_TOKEN`, plus optionally `VESYNC_DEVICE_NAME` (required when more than one purifier is in the account). Optional `VESYNC_COUNTRY_CODE` and `VESYNC_TIME_ZONE` select account region/time zone. Run `python local-bridges/levoit-vesync.py`. Credentials remain on the laptop only. This is a third-party, unofficial cloud integration and must be verified with the actual Levoit model/app.
 
