@@ -220,15 +220,37 @@
     }
   }
 
+  // One source of truth: controls reflect actual device telemetry, never demo state.
+  function syncRealControls(data) {
+    if (!capabilities?.purifierControlEnabled) return;
+    const live = data?.status === 'live' && typeof data.power === 'boolean';
+    const pending = data?.command?.status === 'queued' || data?.command?.status === 'dispatched';
+    if (purifierButton) {
+      purifierButton.disabled = !live || pending || controlBusy;
+      purifierButton.textContent = !live ? 'POWER LOCKED' : data.power ? 'TURN OFF' : 'TURN ON';
+      purifierButton.setAttribute('aria-label',
+        !live ? 'Real purifier control unavailable until unlocked and connected'
+          : data.power ? 'Turn real Levoit purifier OFF' : 'Turn real Levoit purifier ON');
+    }
+    fanButtons.forEach(button => {
+      button.disabled = !live || !data.power || pending || controlBusy;
+      button.title = !live ? 'Wait for live device status'
+        : !data.power ? 'Turn the purifier ON before changing speed'
+        : 'Set real Levoit fan speed to ' + button.dataset.fan;
+    });
+  }
+
   async function refreshPurifier() {
     if (!purifierLabel || !capabilities || !capabilities.purifierConfigured) return null;
     if (!capabilities.authorized) {
       purifierLabel.textContent = 'LIVE DATA LOCKED / TAP TO UNLOCK';
+      syncRealControls(null);
       return null;
     }
     try {
       const data = await jsonFetch('/api/live/purifier');
       lastLive = data;
+      syncRealControls(data);
       if (data.status !== 'live') {
         if (capabilities.purifierControlEnabled && environmentLamp) environmentLamp.textContent = 'LEVOIT / NOT LIVE';
         purifierLabel.textContent = data.status === 'stale'
@@ -259,6 +281,7 @@
       return data;
     } catch {
       lastLive = null;
+      syncRealControls(null);
       if (capabilities.purifierControlEnabled && environmentLamp) environmentLamp.textContent = 'LEVOIT / UNAVAILABLE';
       purifierLabel.textContent = 'LEVOIT / LIVE DATA UNAVAILABLE';
       return null;
@@ -281,19 +304,26 @@
       }
       const payload = intent.kind === 'power'
         ? { kind: 'power', power: !data.power } : intent;
+      if (payload.kind === 'power' && payload.power === false
+          && !window.confirm('Turn the REAL Levoit Core 200S OFF?')) return;
       if (payload.kind !== 'power' && !data.power) {
         purifierLabel.textContent = 'LEVOIT / TURN POWER ON BEFORE CHANGING FAN';
         return;
       }
-      await jsonFetch('/api/live/purifier/command', {
+      const accepted = await jsonFetch('/api/live/purifier/command', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      purifierLabel.textContent = 'LEVOIT / COMMAND PENDING — VERIFYING DEVICE';
+      lastLive = { ...data, command: { id: accepted.id, status: 'queued' } };
+      purifierLabel.textContent = 'LEVOIT / ' +
+        (payload.kind === 'power' ? (payload.power ? 'TURNING ON' : 'TURNING OFF')
+          : payload.kind === 'speed' ? 'SETTING FAN ' + payload.speed : 'SETTING SLEEP') +
+        ' — COMMAND PENDING';
     } catch (err) {
       purifierLabel.textContent = 'LEVOIT / CONTROL NOT ACCEPTED: ' + err.message;
     } finally {
       controlBusy = false;
+      syncRealControls(lastLive);
     }
   }
 
@@ -318,6 +348,7 @@
       intercept(sleep, { kind: 'sleep' });
     }
     if (fanCaption) fanCaption.textContent = 'REAL CONTROL • PRIVATE ACCESS';
+    syncRealControls(null);
     if (environmentLamp) environmentLamp.textContent = 'LEVOIT / PRIVATE';
     if (footerNotice) footerNotice.textContent = 'LEVOIT REAL CONTROL • OTHER CONTROLS DEMO';
   }
