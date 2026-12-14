@@ -37,7 +37,15 @@ def load_mapping():
     return module
 
 def port_is_free():
+    """Match the Node TCP listener's SO_REUSEADDR behavior.
+
+    A just-stopped server may leave TCP sockets in TIME_WAIT. A probe without
+    SO_REUSEADDR can wrongly report 'port busy' even though a new Node listener
+    can bind. A genuinely active listener still causes bind() to fail.
+    This never connects to, terminates, or replaces another process.
+    """
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind(("127.0.0.1", PORT))
             return True
@@ -155,7 +163,10 @@ async def main():
     print("MODE:", "REAL HARDWARE CONTROL" if real_control else "PREVIEW / NO HARDWARE COMMANDS")
     print("Private Chromebook-only test. No Railway deployment.\n")
     if not port_is_free():
-        print("Port 8787 is already in use. Stop the existing npm server with Ctrl+C first.")
+        print("Port 8787 has an active or otherwise conflicting listener.")
+        print("No process was stopped or replaced. Identify it with:")
+        print("  ss -ltnp 'sport = :8787'")
+        print("Then stop only a confirmed old Shady Lake server before retrying.")
         return 1
 
     username = getpass.getpass("VeSync email (hidden): ").strip()
