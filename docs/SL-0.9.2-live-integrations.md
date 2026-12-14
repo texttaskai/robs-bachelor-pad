@@ -50,6 +50,14 @@ Run `git pull --ff-only`, then `python local-bridges/run-local-lab.py` from the 
 
 In Chromebook Chrome refresh `http://localhost:8787`, tap **LIVE DATA LOCKED** in the Levoit readout, and enter that chosen wall passphrase. The purifier's power and fan keys remain **simulation only**; live observations appear in the status text. Stop with Ctrl+C. A stopped VM or missing update must be labeled stale/unknown, not substituted with demo values. Do not run this loopback server with `HOST=0.0.0.0` or expose it to the Internet. This is development-only, not security-reviewed for public hosting.
 
+### 2026-12-14 physical acceptance failure / recovery gate
+
+The user reported the Core 200S switched **OFF** instead of completing the requested FAN 3 control test. The exact dashboard button pressed and bridge command are not yet established. **HARDWARE CONTROL IS NOT ACCEPTED.** The earlier green JavaScript/Python unit tests prove software routing logic, not the physical device's behavior.
+
+The review found two concrete UX defects: a generic POWER toggle sent OFF whenever real state was ON, and the legacy demo renderer could overwrite real purifier status with simulated values. Recovery changes label power **TURN ON** or **TURN OFF**, ask for explicit confirmation before turning a real ON purifier OFF, disable fan and Sleep controls while OFF/locked/stale, and isolate the live state display from the demo renderer. Private bridge diagnostics now record the intent (POWER ON/OFF, FAN 1/2/3 or SLEEP) and resulting mapped device state without logging account credentials.
+
+**Fail-safe operational change:** `python local-bridges/run-local-lab.py` is now **PREVIEW / NO HARDWARE COMMANDS** by default. It still authenticates and reads actual purifier status, routes authenticated GE button commands, logs the exact intended operation and rejects physical execution. This is a non-actuating UI mapping test. The physical actuator is armed **only** by explicitly starting `python local-bridges/run-local-lab.py --real-control` after separately passing supervised dry-run mapping and physical-readback checks. Never use the latter to diagnose an unexplained OFF event before reviewing the preview logs.
+
 ## Two-way Core 200S control candidate (development only, 2026-12-14)
 
 **Separate from the accepted 0.9.1 production release.** The owner explicitly requested that the GE dashboard operate actual Core 200S power and fan speeds, not merely receive readings. The development branch now includes an **opt-in command path**, disabled unless `PURIFIER_CONTROL_ENABLED=true` AND the existing private wall access, bridge token and fresh device telemetry are all configured.
@@ -64,8 +72,9 @@ In Chromebook Chrome refresh `http://localhost:8787`, tap **LIVE DATA LOCKED** i
 
 1. Stop the already-running `run-local-lab.py` or `npm start` with Ctrl+C.
 2. In `~/shady-lake`, run `git pull --ff-only`, `npm test`, then `python -m unittest discover -s local-bridges -p 'test_*.py' -v`. Confirm zero failures.
-3. Start `python local-bridges/run-local-lab.py` with the active Python virtual environment, enter VeSync credentials and a private wall passphrase in the terminal only, then refresh `http://localhost:8787` in Chromebook Chrome.
-4. Unlock LIVE DATA in the Levoit status label. With the purifier physically observable, press a selected **fan** key and watch the unit. Then test POWER OFF, POWER ON, and Sleep under supervision. Confirm each command either matches the physical unit + fresh displayed telemetry or is labeled NOT CONFIRMED. Do not leave it running unattended until physical tests pass.
+3. **First run only preview** using `python local-bridges/run-local-lab.py` (no flag). Enter credentials locally and refresh the Chromebook dashboard. The terminal must say `MODE: PREVIEW / NO HARDWARE COMMANDS`, and the wall must clearly say `PREVIEW`.
+4. Set the purifier to ON using its own physical control or VeSync app (not Shady Lake), unlock the dashboard, then press **FAN 3**. The terminal must log `INCOMING DEVICE COMMAND: FAN 3` and `PREVIEW: FAN 3 was NOT sent to the physical purifier`. If it logs POWER OFF, stop; the UI is incorrectly routing the click. Observe that preview does not change the purifier. No real-control test until intent logging passes.
+5. Only after a separate acceptance decision, stop the preview with Ctrl+C and explicitly start `python local-bridges/run-local-lab.py --real-control` while physically supervising the unit. Press FAN 3 first and compare hardware response, terminal requested action, cloud state, and dashboard status. Do not press TURN OFF until intentionally testing the OFF path. Stop on any unexpected behavior.
 5. Confirm no controls execute when the bridge is stopped or status goes stale. Roll back by Ctrl+C, then `npm start` from the unchanged baseline branch, where real control is disabled by default.
 
 ## Levoit live telemetry pathway
