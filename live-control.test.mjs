@@ -197,9 +197,9 @@ test('full private API round-trip OFF ON speeds 1/2/3 and sleep reflects fresh t
     const bridgePath = '/api/bridge/purifier';
     const reported = async () => (await fetch(base + '/api/live/purifier', {headers:wall})).json();
     const apply = async (requestBody, expectedCommand, state) => {
-      const request = await request(base, commandPath, requestBody, wall);
-      assert.equal(request.status, 202);
-      const queued = await request.json();
+      const response = await request(base, commandPath, requestBody, wall);
+      assert.equal(response.status, 202);
+      const queued = await response.json();
       const dispatched = await (await fetch(base + '/api/bridge/purifier/command', {
         headers: bearer
       })).json();
