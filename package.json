@@ -1,6 +1,6 @@
 {
   "name": "robs-bachelor-pad",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "description": "GE Stereo 0.9 simulation-only interface: Atlas launcher, manual RV tank notes, lounge slide-out demo",
   "type": "module",
