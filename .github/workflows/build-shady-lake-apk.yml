@@ -1,0 +1,43 @@
+name: Build Shady Lake Android APK
+on:
+  push:
+    branches: [feature/sl-atlas-levoit-live-0.9.2]
+    paths:
+      - 'android-wall/**'
+      - '.github/workflows/build-shady-lake-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Install Android SDK
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile installable test-signed APK
+        run: gradle -p android-wall :app:assembleDebug --no-daemon --stacktrace
+      - name: Verify APK manifest and signing
+        run: |
+          set -euo pipefail
+          APK=android-wall/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -10
+          mkdir -p dist
+          cp "$APK" dist/ShadyLake-Wall-0.9.2.apk
+          sha256sum dist/ShadyLake-Wall-0.9.2.apk | tee dist/ShadyLake-Wall-0.9.2.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShadyLake-Wall-0.9.2-APK
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 90
