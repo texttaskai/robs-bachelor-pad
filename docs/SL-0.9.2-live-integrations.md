@@ -50,6 +50,24 @@ Run `git pull --ff-only`, then `python local-bridges/run-local-lab.py` from the 
 
 In Chromebook Chrome refresh `http://localhost:8787`, tap **LIVE DATA LOCKED** in the Levoit readout, and enter that chosen wall passphrase. The purifier's power and fan keys remain **simulation only**; live observations appear in the status text. Stop with Ctrl+C. A stopped VM or missing update must be labeled stale/unknown, not substituted with demo values. Do not run this loopback server with `HOST=0.0.0.0` or expose it to the Internet. This is development-only, not security-reviewed for public hosting.
 
+## Two-way Core 200S control candidate (development only, 2026-12-14)
+
+**Separate from the accepted 0.9.1 production release.** The owner explicitly requested that the GE dashboard operate actual Core 200S power and fan speeds, not merely receive readings. The development branch now includes an **opt-in command path**, disabled unless `PURIFIER_CONTROL_ENABLED=true` AND the existing private wall access, bridge token and fresh device telemetry are all configured.
+
+- After the private wall unlock, the existing physical-looking GE **POWER** key sends an explicit `power: true|false` request, instead of toggling browser simulation. **FAN 1, 2, 3** send manual speeds Low, Medium, High; an added `S` key requests Sleep. The UI indicates pending until device readback.
+- The authenticated wall posts a whitelisted command to `/api/live/purifier/command`. A fresh known device state is required; one in-flight command maximum; per-IP rate limit; same-origin enforcement; invalid requests fail closed.
+- The local bridge polls the token-protected `/api/bridge/purifier/command` endpoint every two seconds, executes **only one** allowed pyvesync action (`turn_on`, `turn_off`, `set_fan_speed(1..3)`, or `set_sleep_mode`), refreshes device state, and posts telemetry and an acknowledgement. Commands are held only in server memory, delivered at most once, expire after 30 seconds, and are **never** replayed after inactivity/restart. A cloud/API command response alone is not proof the purifier changed state.
+- The dashboard labels the command **CONFIRMED** only after the bridge validates the new real state. Other outcomes are **NOT CONFIRMED**, **STALE**, or **UNAVAILABLE**; no success is inferred or simulated.
+- The Chromebook loopback launcher `local-bridges/run-local-lab.py` enables this feature only for its local server. The accepted Railway production environment has **not** been changed; DO NOT add real-control variables or publish this candidate without supervised physical-device acceptance and security review. Do not present browser-only UI changes as physical actuation.
+
+### Chromebook qualification steps
+
+1. Stop the already-running `run-local-lab.py` or `npm start` with Ctrl+C.
+2. In `~/shady-lake`, run `git pull --ff-only`, `npm test`, then `python -m unittest discover -s local-bridges -p 'test_*.py' -v`. Confirm zero failures.
+3. Start `python local-bridges/run-local-lab.py` with the active Python virtual environment, enter VeSync credentials and a private wall passphrase in the terminal only, then refresh `http://localhost:8787` in Chromebook Chrome.
+4. Unlock LIVE DATA in the Levoit status label. With the purifier physically observable, press a selected **fan** key and watch the unit. Then test POWER OFF, POWER ON, and Sleep under supervision. Confirm each command either matches the physical unit + fresh displayed telemetry or is labeled NOT CONFIRMED. Do not leave it running unattended until physical tests pass.
+5. Confirm no controls execute when the bridge is stopped or status goes stale. Roll back by Ctrl+C, then `npm start` from the unchanged baseline branch, where real control is disabled by default.
+
 ## Levoit live telemetry pathway
 
 The existing purifier button remains **simulation only**. This work is read-only and does not connect device power or fan controls.
