@@ -22,6 +22,7 @@ import sys
 import urllib.request
 
 from pyvesync import VeSync
+from vesync_auth_failure import login_failure_message
 from core200s_evidence import read_core200s_cloud
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -170,10 +171,17 @@ async def main():
         username=username, password=password,
         country_code="US", time_zone="America/Chicago", redact=True,
     ) as manager:
-        await manager.login()
+        try:
+            await manager.login()
+        except Exception as exc:
+            print("STARTUP AUTHENTICATION FAILED:", login_failure_message(exc), flush=True)
+            print("No Node server started; no purifier command issued. "
+                  "No credentials saved.", flush=True)
+            return 2
         if not manager.enabled:
-            print("VeSync login not accepted. Nothing saved.")
-            return 1
+            print("VeSync did not enable this session. "
+                  "No Node server started; no device command issued.")
+            return 2
         await manager.get_devices()
         device = mapping.select_purifier(manager, "")
         try:
