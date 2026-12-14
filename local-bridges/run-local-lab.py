@@ -206,7 +206,20 @@ async def main():
 
             loop = asyncio.get_running_loop()
             next_refresh = loop.time() + 60
+            next_health = loop.time() + 10
             while True:
+                if loop.time() >= next_health:
+                    if server.poll() is not None:
+                        print("LOCAL SERVER EXITED: Node process no longer running.", flush=True)
+                        return 3
+                    try:
+                        await asyncio.to_thread(check_server)
+                        print("LOCAL SERVER HEALTH: 127.0.0.1:8787 API responding.", flush=True)
+                    except Exception as exc:
+                        print("LOCAL SERVER HEALTH FAILED (" + type(exc).__name__ +
+                              "). Stopping preview and bridge.", flush=True)
+                        return 3
+                    next_health = loop.time() + 20
                 try:
                     message = await asyncio.to_thread(
                         request_local, token, "/api/bridge/purifier/command"
