@@ -89,60 +89,72 @@ def request_local(token, path, data=None):
         return json.load(response)
 
 
-async def execute_command(device, message, mapping):
-    """Issue one whitelisted device command and verify refreshed device state."""
+async def execute_command_with_readback(device, message, mapping):
+    """One action maximum; return (cloud-confirmed, LAST FRESH CLOUD STATE).
+
+    A successful acknowledgement without a matching independent status is not
+    success. An unsuccessful/ambiguous actuation still needs fresh readback,
+    otherwise the dashboard can remain stuck displaying the PRE-command state.
+    No extra read after a verified readback; the proven state goes straight
+    to the local dashboard. This never retries a physical command.
+    """
     kind = message.get("kind")
-    # A command may spend time in the server queue. The state at the moment
-    # of the click is not proof that it is still safe to execute.
-    if kind == "power" and type(message.get("power")) is bool:
-        desired = message["power"]
+    desired = message.get("power")
+    speed = message.get("speed")
+    # One fresh, independently validated pre-actuation cloud observation.
+    try:
+        before = await read_core200s_cloud(device)
+    except Exception:
+        return False, None
+
+    if kind == "power" and type(desired) is bool:
         previous = message.get("expectedPower")
         if type(previous) is not bool or desired is previous:
-            return False
-        try:
-            before = await read_core200s_cloud(device)
-        except Exception:
-            return False
+            return False, before
         if before["power"] is not previous:
-            return False
-        result = await (device.turn_on() if desired else device.turn_off())
+            return False, before
+        action = lambda: device.turn_on() if desired else device.turn_off()
         matches = lambda state: state["power"] is desired
-    elif kind == "speed" and type(message.get("speed")) is int and message["speed"] in (1, 2, 3):
-        speed = message["speed"]
-        try:
-            before = await read_core200s_cloud(device)
-        except Exception:
-            return False
+    elif kind == "speed" and type(speed) is int and speed in (1, 2, 3):
         if before["power"] is not True:
-            return False
-        result = await device.set_fan_speed(speed)
-        matches = lambda state: state["power"] is True and state["fan"] == {1: "Low", 2: "Medium", 3: "High"}[speed] and state["mode"] == "manual"
+            return False, before
+        action = lambda: device.set_fan_speed(speed)
+        target = {1: "Low", 2: "Medium", 3: "High"}[speed]
+        matches = lambda state: (state["power"] is True and
+                                 state["fan"] == target and state["mode"] == "manual")
     elif kind == "sleep":
-        try:
-            before = await read_core200s_cloud(device)
-        except Exception:
-            return False
         if before["power"] is not True:
-            return False
-        result = await device.set_sleep_mode()
-        matches = lambda state: state["power"] is True and state["mode"] == "sleep"
+            return False, before
+        action = device.set_sleep_mode
+        matches = lambda state: (state["power"] is True and
+                                 state["mode"] == "sleep")
     else:
-        return False
-    # Never infer success solely from the API command acknowledgement.
-    if result is False:
-        return False
-    for attempt in range(4):
-        # set_fan_speed mutates pyvesync state optimistically. Never verify from that cache.
+        return False, before
+
+    try:
+        accepted = await action()
+    except Exception:
+        # The cloud may have acted despite a lost acknowledgement. Do not
+        # repeat the command. Reconcile the state from a *new* cloud read.
+        accepted = False
+
+    latest = None
+    for attempt in range(4 if accepted is not False else 1):
         try:
-            fresh = await read_core200s_cloud(device)
-            if matches(fresh):
-                return True
+            latest = await read_core200s_cloud(device)
+            if accepted is not False and matches(latest):
+                return True, latest
         except Exception:
             pass
-        if attempt < 3:
+        if accepted is not False and attempt < 3:
             await asyncio.sleep(1.5)
-    return False
+    return False, latest
 
+
+async def execute_command(device, message, mapping):
+    """Compatibility wrapper for existing no-hardware executor contracts."""
+    confirmed, _ = await execute_command_with_readback(device, message, mapping)
+    return confirmed
 
 def real_control_requested(args):
     """Default to preview; explicit command-line owner opt-in required."""
@@ -255,7 +267,7 @@ async def main():
                   "% | FRESH CLOUD REPORT sent to LOCAL dashboard", flush=True)
 
             loop = asyncio.get_running_loop()
-            next_refresh = loop.time() + 60
+            next_refresh = loop.time() + (12 if real_control else 60)
             next_health = loop.time() + 10
             while True:
                 if loop.time() >= next_health:
@@ -288,12 +300,31 @@ async def main():
                                   " was NOT sent to the physical purifier.", flush=True)
                         else:
                             try:
-                                verified = await execute_command(device, message, mapping)
-                                state = await read_core200s_cloud(device)
-                                await asyncio.to_thread(send_local, token, state)
+                                verified, latest = await execute_command_with_readback(
+                                    device, message, mapping
+                                )
+                                if latest is not None:
+                                    state = latest
+                                    await asyncio.to_thread(send_local, token, latest)
+                                    print("POST-COMMAND FRESH CLOUD:", latest["power"],
+                                          latest["fan"], "| mode:", latest["mode"],
+                                          flush=True)
+                                else:
+                                    # The last known reading is no longer authoritative.
+                                    await asyncio.to_thread(send_local, token, unavailable_state())
+                                    print("POST-COMMAND CLOUD UNAVAILABLE: power and "
+                                          "speed controls locked until a fresh read.",
+                                          flush=True)
                             except Exception as exc:
-                                print("Device confirmation unavailable (" + type(exc).__name__ + ").",
+                                print("Command reconciliation failed (" +
+                                      type(exc).__name__ + "); invalidating status.",
                                       flush=True)
+                                try:
+                                    await asyncio.to_thread(
+                                        send_local, token, unavailable_state()
+                                    )
+                                except Exception:
+                                    pass
                         await asyncio.to_thread(
                             request_local, token, "/api/bridge/purifier/ack",
                             {"id": message["id"], "ok": verified}
@@ -304,7 +335,7 @@ async def main():
                               if real_control else "PREVIEW ONLY",
                               "| last state:", state["power"], state["fan"],
                               "| physical observation required for real acceptance", flush=True)
-                        next_refresh = loop.time() + 60
+                        next_refresh = loop.time() + (12 if real_control else 60)
                 except Exception as exc:
                     print("Local command channel unavailable (" + type(exc).__name__ + ").",
                           flush=True)
@@ -324,7 +355,7 @@ async def main():
                         except Exception as notice_error:
                             print("Cloud-unavailable notification failed (" +
                                   type(notice_error).__name__ + ").", flush=True)
-                    next_refresh = loop.time() + 60
+                    next_refresh = loop.time() + (12 if real_control else 60)
                 await asyncio.sleep(2)
         finally:
             if server.poll() is None:
