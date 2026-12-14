@@ -1,6 +1,6 @@
 """Shady Lake: optional read-only Levoit/VeSync -> Railway bridge.
 
-Run locally on the trusted Windows laptop, with pyvesync >= 3.6 installed.
+Run locally on the trusted Chromebook Linux environment, with pyvesync >= 3.6 installed.
 This never sends VeSync login credentials to Railway. No purifier control methods are invoked.
 The existing 0.9.2 Railway bridge endpoint accepts status only.
 
