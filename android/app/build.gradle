@@ -1,0 +1,21 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.texttaskai.shadylake'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.texttaskai.shadylake.wall'
+        minSdk 24
+        targetSdk 35
+        versionCode 901
+        versionName '0.9.1'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
