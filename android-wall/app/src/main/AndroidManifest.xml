@@ -6,10 +6,10 @@
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
-        android:label="Shady Lake Wall"
+        android:label="Shady Lake Wall FIX"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true">
-        <activity android:name=".MainActivity"
+        <activity android:name="com.texttaskai.shadylake.wall.MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:screenOrientation="sensorLandscape"
