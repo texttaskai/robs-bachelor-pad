@@ -10,6 +10,8 @@
   const purifierButton = document.getElementById('purifier');
   const fanButtons = [...document.querySelectorAll('[data-fan]')];
   const fanCaption = fanButtons[0]?.closest('.mini')?.querySelector('p');
+  const environmentLamp = document.querySelector('#interior .panel-head .lamp');
+  const footerNotice = document.querySelector('.footer .demo-label');
   let lastLive = null, controlBusy = false;
   const savedPurifierText = purifierLabel ? purifierLabel.textContent : '';
 
@@ -228,6 +230,7 @@
       const data = await jsonFetch('/api/live/purifier');
       lastLive = data;
       if (data.status !== 'live') {
+        if (capabilities.purifierControlEnabled && environmentLamp) environmentLamp.textContent = 'LEVOIT / NOT LIVE';
         purifierLabel.textContent = data.status === 'stale'
           ? 'LEVOIT / DATA STALE — NO LIVE READING'
           : 'LEVOIT / NO LIVE READING';
@@ -246,6 +249,7 @@
         if (purifierButton) purifierButton.setAttribute('aria-pressed', String(data.power === true));
         fanButtons.forEach(b => b.setAttribute('aria-pressed', String(data.fan === ({1:'Low',2:'Medium',3:'High'})[Number(b.dataset.fan)])));
         if (fanCaption) fanCaption.textContent = 'LIVE CONTROL • DEVICE CONFIRMATION';
+        if (environmentLamp) environmentLamp.textContent = 'LEVOIT / LIVE';
       }
       purifierLabel.textContent = parts.join(' • ');
       purifierLabel.title = 'Device data received ' + new Date(data.observedAt).toLocaleString() +
@@ -255,6 +259,7 @@
       return data;
     } catch {
       lastLive = null;
+      if (capabilities.purifierControlEnabled && environmentLamp) environmentLamp.textContent = 'LEVOIT / UNAVAILABLE';
       purifierLabel.textContent = 'LEVOIT / LIVE DATA UNAVAILABLE';
       return null;
     }
@@ -313,6 +318,8 @@
       intercept(sleep, { kind: 'sleep' });
     }
     if (fanCaption) fanCaption.textContent = 'REAL CONTROL • PRIVATE ACCESS';
+    if (environmentLamp) environmentLamp.textContent = 'LEVOIT / PRIVATE';
+    if (footerNotice) footerNotice.textContent = 'LEVOIT REAL CONTROL • OTHER CONTROLS DEMO';
   }
 
   async function init() {
