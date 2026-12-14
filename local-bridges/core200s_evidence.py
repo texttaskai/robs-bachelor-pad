@@ -38,13 +38,21 @@ def parse_core200s_status(response):
     if type(power) is not bool:
         raise CloudStatusUnavailable("Missing valid power field")
     level = details.get("level")
-    if not _int(level, 0, 3):
-        raise CloudStatusUnavailable("Missing valid fan level")
     mode = details.get("mode")
-    if mode not in ("manual", "sleep"):
-        raise CloudStatusUnavailable("Unexpected purifier mode")
-    if power and mode == "manual" and level not in (1, 2, 3):
-        raise CloudStatusUnavailable("Invalid running fan level")
+    if power:
+        # A running device must have a valid, consistent mode and fan level.
+        if not _int(level, 0, 3):
+            raise CloudStatusUnavailable("Missing valid fan level")
+        if mode not in ("manual", "sleep"):
+            raise CloudStatusUnavailable("Unexpected purifier mode")
+        if mode == "manual" and level not in (1, 2, 3):
+            raise CloudStatusUnavailable("Invalid running fan level")
+    else:
+        # VeSync may clear its inactive fan level/mode when the purifier is OFF.
+        # Do not discard a proven 'enabled: false' just because these unused
+        # running-state fields are absent, zero, null, or unsupported.
+        if mode not in ("manual", "sleep"):
+            mode = None
 
     filter_life = details.get("filter_life")
     filter_percent = filter_life if _int(filter_life, 0, 100) else None
