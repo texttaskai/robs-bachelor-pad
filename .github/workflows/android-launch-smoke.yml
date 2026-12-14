@@ -53,7 +53,7 @@ jobs:
             cp /tmp/shadylake-launch.txt /tmp/shadylake-activities.txt /tmp/shadylake-logcat.txt launch-evidence/
             adb shell screencap -p /sdcard/shadylake-launch.png
             adb pull /sdcard/shadylake-launch.png launch-evidence/launch.png
-            grep -Eq 'com\.texttaskai\.shadylake\.wall/.MainActivity|com\.texttaskai\.shadylake\.wall.MainActivity' /tmp/shadylake-activities.txt
+            grep -Fq 'com.texttaskai.shadylake.wall.MainActivity' /tmp/shadylake-activities.txt
             if grep -A12 -B1 -E 'FATAL EXCEPTION' /tmp/shadylake-logcat.txt | grep -q 'com.texttaskai.shadylake.wall'; then
               echo "Shady Lake Android app crashed"; exit 1
             fi
