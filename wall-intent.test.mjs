@@ -31,7 +31,7 @@ class Node {
   }
 }
 
-async function openDashboard(initial, next) {
+async function openDashboard(initial, next, preview = true) {
   const purifier = new Node();
   const label = new Node();
   const fan = Array.from({ length: 3 }, (_, i) => {
@@ -63,7 +63,7 @@ async function openDashboard(initial, next) {
   const fetch = async (path, options = {}) => {
     if (path === '/api/live/status') return response({
       authorized: true, purifierConfigured: true, purifierControlEnabled: true,
-      purifierControlDryRun: true, atlasConfigured: false
+      purifierControlDryRun: preview, atlasConfigured: false
     });
     if (path === '/api/live/purifier') return response(asLive(reads++ === 0 ? initial : next));
     if (path === '/api/live/purifier/command') {
@@ -79,7 +79,7 @@ async function openDashboard(initial, next) {
   });
   for (let n = 0; n < 6; n++) await setImmediate();
   assert.equal(purifier.disabled, false);
-  return { purifier, label, calls };
+  return { purifier, label, fan, calls };
 }
 
 test('displayed TURN ON cannot become OFF when the cloud changes before POST', async () => {
@@ -102,4 +102,19 @@ test('explicit TURN ON request carries the displayed expected power', async () =
   assert.equal(purifier.textContent, 'PREV ON');
   await purifier.dispatch('click');
   assert.deepEqual(calls, [{ kind: 'power', power: true, expectedPower: false }]);
+});
+
+test('real GE fan 3 sends speed 3, never an OFF command', async () => {
+  const { purifier, fan, calls } = await openDashboard(true, true, false);
+  assert.equal(purifier.textContent, 'TURN OFF');
+  assert.equal(fan[2].disabled, false);
+  await fan[2].dispatch('click');
+  assert.deepEqual(calls, [{ kind: 'speed', speed: 3 }]);
+});
+
+test('real GE power control remains explicit and captures current state', async () => {
+  const { purifier, calls } = await openDashboard(true, true, false);
+  assert.equal(purifier.textContent, 'TURN OFF');
+  await purifier.dispatch('click');
+  assert.deepEqual(calls, [{ kind: 'power', power: false, expectedPower: true }]);
 });
