@@ -1,3 +1,15 @@
+## 2026-12-14 — Confirmed Android package collision, launch recovery
+
+**Latest owner feedback:** "app did not launch" after the two-file delivery (Chromebook Linux sign-on and Lenovo APK). The Android APK is the assumed failure target; exact device-side symptom not captured.
+
+**Confirmed packaging defect by examining both actual APK binaries:** `ShadyLake-Wall-0.9.1.apk` and `ShadyLake-Wall-0.9.2.apk` both declare **the identical package ID `com.texttaskai.shadylake.wall`**, contradicting the earlier README claim that they could coexist. Their APK Signing Block v2 certificates are different: 0.9.1 SHA-256 `90203b194e4ade2137d4b8850e7a6643562c1846bcbff5a5c5f0760a4da61822`; 0.9.2 SHA-256 `5b888906989b2a52d78e88a7df248960ca7faad0e603277d40202e3d48128962`. **Android rejects installation as an update when installed package IDs match but signer certificates differ**. This is a definite compatibility defect that could explain why 0.9.2 did not install/launch if 0.9.1 was installed. It does not prove the exact Lenovo OS error without the device's installation report.
+
+**Fix on feature branch:** Fresh application ID `com.texttaskai.shadylake.wall.beta092`, `versionCode=93`, `versionName=0.9.2-fix1`. The Android manifest uses the fully-qualified activity `com.texttaskai.shadylake.wall.MainActivity`, avoiding relative-name resolution errors with the new package ID. A resource-backed launcher label "Shady Lake Wall FIX" and vector icon improve visibility. GitHub Android build verifies APK v2 signing and confirms the launchable-activity target. The old APK need not be uninstalled for this replacement to install. An Android emulator startup job is configured to validate runtime launch and capture screenshot/crash logs (not a claim of Lenovo acceptance).
+
+**Scope:** Native Android client displays the existing GE dashboard from the owner-operated Chromebook Linux bridge over trusted private LAN. No Railway deployment; paused OA untouched. The Chromebook Linux bridge must run for device control, but the Android app's startup/setup screen does not require a network connection.
+
+---
+
 ## 2026-12-14 — CURRENT ACCEPTANCE STATE / Atlas full-path closure of software gate
 
 **Owner business requirement (do not drift):** One existing Shady Lake GE stereo control panel must turn the Core 200S ON, OFF, select speeds 1/2/3 (plus Sleep), and visibly reflect fresh real device state and command outcomes. No separate diagnostic/test UI. User reported that real device control worked until OFF, after which TURN ON vanished. There is no owner-provided later physical-acceptance observation yet.
