@@ -87,6 +87,28 @@ class StubMapping:
         }
 
 
+class PortPreflightTests(unittest.TestCase):
+    def test_probe_uses_same_reuseaddr_semantics_as_node_server(self):
+        # This specifically prevents the recent false-positive 8787 busy report
+        # after a clean Ctrl+C when the old TCP connection is in TIME_WAIT.
+        with patch.object(lab.socket, "socket") as factory:
+            sock = factory.return_value.__enter__.return_value
+            self.assertTrue(lab.port_is_free())
+            sock.setsockopt.assert_called_once_with(
+                lab.socket.SOL_SOCKET, lab.socket.SO_REUSEADDR, 1
+            )
+            sock.bind.assert_called_once_with(("127.0.0.1", 8787))
+
+    def test_probe_still_rejects_an_active_listener(self):
+        with patch.object(lab.socket, "socket") as factory:
+            sock = factory.return_value.__enter__.return_value
+            sock.bind.side_effect = OSError("Address already in use")
+            self.assertFalse(lab.port_is_free())
+            sock.setsockopt.assert_called_once_with(
+                lab.socket.SOL_SOCKET, lab.socket.SO_REUSEADDR, 1
+            )
+
+
 class PreviewModeTests(unittest.TestCase):
     def test_default_preview_never_arms_hardware(self):
         self.assertFalse(lab.real_control_requested([]))
