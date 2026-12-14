@@ -42,15 +42,26 @@ class CloudEvidenceTests(unittest.TestCase):
                 self.assertIsNone(state["fan"])
                 self.assertIn(state["mode"], ("manual", "sleep", None))
 
-    def test_running_state_still_requires_valid_mode_and_level(self):
+    def test_power_still_known_during_incomplete_on_transition(self):
+        # ON and OFF are actionable as soon as the API validates the power bit.
+        # Fan/mode are distinct evidence; never invent them from a partial reply.
         for response in (
             envelope(power=True, speed=None, mode=None),
             envelope(power=True, speed=0, mode="manual"),
             envelope(power=True, speed=None, mode="off"),
+            {"result": {"code": 0, "result": {"enabled": True}}},
         ):
             with self.subTest(response=str(response)):
-                with self.assertRaises(CloudStatusUnavailable):
-                    parse_core200s_status(response)
+                state = parse_core200s_status(response)
+                self.assertIs(state["power"], True)
+                self.assertIsNone(state["fan"])
+                self.assertIsNone(state["mode"])
+
+    def test_sleep_mode_without_idle_fan_level_is_explicit(self):
+        state = parse_core200s_status(envelope(power=True, speed=None, mode="sleep"))
+        self.assertIs(state["power"], True)
+        self.assertEqual(state["mode"], "sleep")
+        self.assertEqual(state["fan"], "Sleep")
 
     def test_missing_or_error_envelopes_do_not_fall_back_to_cached_high(self):
         bad = [
@@ -59,15 +70,18 @@ class CloudEvidenceTests(unittest.TestCase):
             {"code": 401, "result": {"code": 0, "result": {}}},
             {"result": {"code": 0, "result": None}},
             {"result": {"code": 0, "result": {"enabled": "true", "level": 3, "mode": "manual"}}},
-            {"result": {"code": 0, "result": {"enabled": True, "level": 9, "mode": "manual"}}},
-            {"result": {"code": 0, "result": {"enabled": True, "level": 0, "mode": "manual"}}},
-            {"result": {"code": 0, "result": {"enabled": True, "level": True, "mode": "manual"}}},
-            {"result": {"code": 0, "result": {"enabled": True, "level": 3, "mode": None}}},
         ]
         for response in bad:
             with self.subTest(response=str(response)[:75]):
                 with self.assertRaises(CloudStatusUnavailable):
                     parse_core200s_status(response)
+
+    def test_malformed_optional_running_fields_do_not_invent_fan(self):
+        for speed, mode in [(9, "manual"), (True, "manual"), (3, None)]:
+            with self.subTest(speed=speed, mode=mode):
+                state = parse_core200s_status(envelope(power=True, speed=speed, mode=mode))
+                self.assertIs(state["power"], True)
+                self.assertIsNone(state["fan"])
 
     def test_unknown_filter_life_stays_unknown(self):
         state = parse_core200s_status(envelope(filter_life=1000))
