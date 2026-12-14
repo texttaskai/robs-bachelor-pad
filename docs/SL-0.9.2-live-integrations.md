@@ -36,6 +36,14 @@ The existing purifier button remains **simulation only**. This work is read-only
 
 The recommended first source is Home Assistant's built-in VeSync integration for compatible Levoit models. VeSync must already have the purifier in its app, and Home Assistant must expose it. Model support varies; do not assume that every model reports PM2.5, AQI, filter life or speed.
 
+**Simpler path — direct VeSync app bridge (no Home Assistant required):**
+
+If the purifier appears in the **VeSync** app and its model is supported by pyvesync 3.6+, use `local-bridges/levoit-vesync.py` on the trusted Windows laptop. It reads supported power, PM2.5, filter percentage, fan level and mode through the VeSync cloud API, then sends selected readings to the private Railway bridge endpoint. Air-quality **level** (1–4) is *not* falsely reported as the 0–500 EPA AQI index. No purifier control methods are called.
+
+Install locally with Python 3.11+ and `python -m pip install "pyvesync>=3.6,<4"`. Set local environment variables `VESYNC_USERNAME`, `VESYNC_PASSWORD`, `SL_WALL_BASE_URL` and `PURIFIER_BRIDGE_TOKEN`, plus optionally `VESYNC_DEVICE_NAME` (required when more than one purifier is in the account). Optional `VESYNC_COUNTRY_CODE` and `VESYNC_TIME_ZONE` select account region/time zone. Run `python local-bridges/levoit-vesync.py`. Credentials remain on the laptop only. This is a third-party, unofficial cloud integration and must be verified with the actual Levoit model/app.
+
+**Alternative — Home Assistant VeSync bridge:**
+
 **Local outbound bridge**:
 
 `local-bridges/levoit-home-assistant.mjs` runs on a trusted home laptop with Node 22+, reads configured Home Assistant entities over the LAN, and **pushes only selected normalized readings** over HTTPS to the Railway service. No public inbound connection to the local Home Assistant server is required.
