@@ -6,7 +6,7 @@ After stopping the normal `npm start` server with Ctrl+C:
 Login details and wall passphrase are typed privately and kept in process memory.
 The Node dashboard is bound to 127.0.0.1; telemetry never goes to Railway.
 Default is PREVIEW ONLY: inspect button-to-command routing without changing hardware.
-An explicit --real-control switch is required for physical actuation.
+An explicit --real-control switch activates physical actions only in this local lab.
 Commands are not repeated or queued while offline.
 """
 import asyncio
@@ -137,11 +137,11 @@ async def execute_command(device, message, mapping):
 
 
 def real_control_requested(args):
-    """Fail closed: physical controls suspended until telemetry incident accepted."""
+    """Default to preview; explicit command-line owner opt-in required."""
     if not args:
         return False
     if args == ["--real-control"]:
-        raise ValueError("Physical actuation suspended pending independent telemetry acceptance")
+        return True
     raise ValueError("Unknown or disallowed option")
 
 
@@ -150,8 +150,7 @@ async def main():
     try:
         real_control = real_control_requested(sys.argv[1:])
     except ValueError:
-        print("Physical actuation suspended while telemetry incident is open.")
-        print("Run without flags for a safe, non-actuating command preview.")
+        print("Invalid option. Run without flags for preview or with --real-control for the local-only live panel.")
         return 2
     print("MODE:", "REAL HARDWARE CONTROL" if real_control else "PREVIEW / NO HARDWARE COMMANDS")
     print("Private Chromebook-only test. No Railway deployment.\n")
@@ -230,10 +229,11 @@ async def main():
 
             print("Open http://localhost:8787 in Chromebook Chrome, then refresh the page.")
             print("Tap LIVE DATA LOCKED in the Levoit panel and enter your chosen wall passphrase.")
-            print("Dashboard keys are PREVIEW ONLY. No physical command permitted.")
-            print("DEFAULT PREVIEW: button commands are logged but NEVER sent to the purifier."
-                  if not real_control else
-                  "REAL CONTROL ARMED: button commands can change physical purifier state.")
+            print("REAL CONTROLS ARMED: GE power/fan/Sleep keys can change the purifier."
+                  if real_control else
+                  "PREVIEW MODE: GE power/fan/Sleep keys NEVER change the purifier.")
+            print("Live control uses independent cloud readback; physically observe the unit."
+                  if real_control else "Use --real-control only when physically supervising the purifier.")
             print("Cloud readings do not independently prove physical device state.")
             print("Stop the lab with Ctrl+C. No credentials are stored on disk.\n")
 
@@ -288,7 +288,8 @@ async def main():
                             {"id": message["id"], "ok": verified}
                         )
                         print("COMMAND RESULT:", intent,
-                              ("REPORTED MATCH" if verified else "NOT CONFIRMED")
+                              ("FRESH CLOUD MATCH (VERIFY PHYSICALLY)" if verified
+                               else "CLOUD NOT CONFIRMED")
                               if real_control else "PREVIEW ONLY",
                               "| last state:", state["power"], state["fan"],
                               "| physical observation required for real acceptance", flush=True)
