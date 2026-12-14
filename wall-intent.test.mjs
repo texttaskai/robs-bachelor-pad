@@ -47,25 +47,42 @@ async function openDashboard(initial, next, preview = true) {
   ]);
   const calls = [];
   let reads = 0;
+  let pollHandler = null;
+  let sleepButton = null;
+  const readings = [initial, ...(Array.isArray(next) ? next : [next])];
   const document = {
     readyState: 'complete',
     getElementById: id => elements.get(id) || null,
     querySelectorAll: q => q === '[data-fan]' ? fan : [],
     querySelector: () => new Node(),
-    createElement: () => new Node(),
+    createElement: type => {
+      const button = new Node();
+      if (type === 'button') sleepButton = button;
+      return button;
+    },
   };
   const response = value => ({ ok: true, status: 200, json: async () => value });
-  const asLive = power => ({
-    status: 'live', power,
-    pm25: null, aqi: null, fan: power ? 'Low' : null,
-    filterPercent: 73, observedAt: '2026-12-14T21:00:00Z'
-  });
+  const asLive = input => {
+    const detail = typeof input === 'boolean' ? { power: input } : input;
+    const power = detail.power;
+    return {
+      status: detail.status || 'live', power,
+      pm25: null, aqi: null,
+      fan: Object.hasOwn(detail, 'fan') ? detail.fan : (power ? 'Low' : null),
+      mode: Object.hasOwn(detail, 'mode') ? detail.mode : (power ? 'manual' : null),
+      filterPercent: 73, observedAt: '2026-12-14T21:00:00Z',
+      ...(detail.command ? {command: detail.command} : {})
+    };
+  };
   const fetch = async (path, options = {}) => {
     if (path === '/api/live/status') return response({
       authorized: true, purifierConfigured: true, purifierControlEnabled: true,
       purifierControlDryRun: preview, atlasConfigured: false
     });
-    if (path === '/api/live/purifier') return response(asLive(reads++ === 0 ? initial : next));
+    if (path === '/api/live/purifier') {
+      const item = readings[Math.min(reads++, readings.length - 1)];
+      return response(asLive(item));
+    }
     if (path === '/api/live/purifier/command') {
       calls.push(JSON.parse(options.body));
       return response({ id: 'queued-command', status: 'queued' });
@@ -74,12 +91,17 @@ async function openDashboard(initial, next, preview = true) {
   };
   const window = { addEventListener() {}, confirm: () => true };
   runInNewContext(source, {
-    window, document, fetch, setInterval() { return 1; }, clearInterval() {},
-    setTimeout() {}, navigator: {}, Date, console,
+    window, document, fetch, setInterval(handler) { pollHandler = handler; return 1; },
+    clearInterval() {}, setTimeout() {}, navigator: {}, Date, console,
   });
   for (let n = 0; n < 6; n++) await setImmediate();
   assert.equal(purifier.disabled, false);
-  return { purifier, label, fan, calls };
+  const poll = async () => {
+    if (!pollHandler) throw new Error('No dashboard poll listener');
+    pollHandler();
+    for (let n = 0; n < 8; n++) await setImmediate();
+  };
+  return { purifier, label, fan, calls, poll, get sleep() { return sleepButton; } };
 }
 
 test('displayed TURN ON cannot become OFF when the cloud changes before POST', async () => {
@@ -126,4 +148,75 @@ test('real GE OFF state displays TURN ON and queues one explicit ON command', as
   assert.equal(fan[2].disabled, true);
   await purifier.dispatch('click');
   assert.deepEqual(calls, [{ kind: 'power', power: true, expectedPower: false }]);
+});
+
+test('complete GE OFF -> TURN ON -> ON round trip changes visible buttons', async () => {
+  const off = { power: false, fan: null, mode: null };
+  const on = { power: true, fan: 'Low', mode: 'manual' };
+  const d = await openDashboard(on, [on, off, off, on], false);
+  assert.equal(d.purifier.textContent, 'TURN OFF');
+  assert.equal(d.purifier.attributes['aria-pressed'], 'true');
+  assert.equal(d.fan[0].attributes['aria-pressed'], 'true');
+  await d.purifier.dispatch('click');
+  assert.deepEqual(d.calls, [{kind:'power', power:false, expectedPower:true}]);
+  await d.poll();
+  assert.equal(d.purifier.textContent, 'TURN ON');
+  assert.equal(d.purifier.disabled, false);
+  assert.equal(d.purifier.attributes['aria-pressed'], 'false');
+  assert.ok(d.fan.every(b => b.disabled && b.attributes['aria-pressed'] === 'false'));
+  assert.equal(d.sleep.attributes['aria-pressed'], 'false');
+  await d.purifier.dispatch('click');
+  assert.deepEqual(d.calls, [
+    {kind:'power', power:false, expectedPower:true},
+    {kind:'power', power:true, expectedPower:false}
+  ]);
+  await d.poll();
+  assert.equal(d.purifier.textContent, 'TURN OFF');
+  assert.equal(d.purifier.attributes['aria-pressed'], 'true');
+  assert.equal(d.fan[0].attributes['aria-pressed'], 'true');
+});
+
+test('fan 1/2/3 and S highlights follow fresh mode/speed readback', async () => {
+  const low = {power:true, fan:'Low', mode:'manual'};
+  const med = {power:true, fan:'Medium', mode:'manual'};
+  const high = {power:true, fan:'High', mode:'manual'};
+  const sleep = {power:true, fan:'Sleep', mode:'sleep'};
+  const d = await openDashboard(low, [low, med, med, high, high, sleep], false);
+  assert.deepEqual(d.fan.map(b=>b.attributes['aria-pressed']), ['true','false','false']);
+  await d.fan[1].dispatch('click');
+  assert.deepEqual(d.calls, [{kind:'speed',speed:2}]);
+  await d.poll();
+  assert.deepEqual(d.fan.map(b=>b.attributes['aria-pressed']), ['false','true','false']);
+  await d.fan[2].dispatch('click');
+  assert.deepEqual(d.calls, [{kind:'speed',speed:2},{kind:'speed',speed:3}]);
+  await d.poll();
+  assert.deepEqual(d.fan.map(b=>b.attributes['aria-pressed']), ['false','false','true']);
+  await d.poll();
+  assert.equal(d.sleep.attributes['aria-pressed'], 'true');
+  assert.deepEqual(d.fan.map(b=>b.attributes['aria-pressed']), ['false','false','false']);
+  assert.equal(d.purifier.attributes['aria-pressed'], 'true');
+});
+
+test('missing fan telemetry blocks speed without disabling known power', async () => {
+  const unknown = {power:true, fan:null, mode:null};
+  const d = await openDashboard(unknown, unknown, false);
+  assert.equal(d.purifier.disabled, false);
+  assert.equal(d.purifier.textContent, 'TURN OFF');
+  assert.ok(d.fan.every(b => b.disabled));
+  assert.equal(d.sleep.disabled, true);
+});
+
+test('lost cloud reading clears all pressed buttons and blocks controls', async () => {
+  const initial = {power:true, fan:'High', mode:'manual'};
+  const none = {status:'no_reading', power:null, fan:null, mode:null,
+    command:{status:'failed'}};
+  const d = await openDashboard(initial, none, false);
+  assert.equal(d.fan[2].attributes['aria-pressed'], 'true');
+  await d.poll();
+  assert.equal(d.purifier.textContent, 'POWER LOCKED');
+  assert.equal(d.purifier.disabled, true);
+  assert.equal(d.purifier.attributes['aria-pressed'], 'false');
+  assert.ok(d.fan.every(b => b.attributes['aria-pressed'] === 'false' && b.disabled));
+  assert.equal(d.sleep.attributes['aria-pressed'], 'false');
+  assert.match(d.label.textContent, /LAST COMMAND NOT VERIFIED/);
 });
