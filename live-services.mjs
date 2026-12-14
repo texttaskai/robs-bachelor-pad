@@ -55,6 +55,7 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
   let purifier = null;
   // Command carrier is memory-only: single in-flight command, no retries or offline queue.
   let command = null;
+  let lastBridgeHeartbeat = null;
   const checkRate = limiter();
   const accessEnabled = !!(env.WALL_ACCESS_PASS && env.WALL_ACCESS_PASS.length >= 16
     && env.WALL_SESSION_KEY && env.WALL_SESSION_KEY.length >= 32);
@@ -64,6 +65,8 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
     && env.PURIFIER_BRIDGE_TOKEN.length >= 32);
   const controlReady = !!(bridgeReady && env.PURIFIER_CONTROL_ENABLED === 'true');
   const COMMAND_TTL_MS = 30000;
+  const QUEUE_TTL_MS = 8000;
+  const HEARTBEAT_MAX_AGE_MS = 8000;
 
   function bridgeAuthorized(req, res) {
     if (!bridgeReady) { json(res, 503, { error: 'Purifier bridge not configured' }); return false; }
@@ -212,6 +215,10 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
       if (!purifier || age < 0 || age > LIVE_MAX_AGE_MS || purifier.power === null) {
         json(res, 503, { error: 'Fresh device status required before control' }); return true;
       }
+      if (lastBridgeHeartbeat === null || now() < lastBridgeHeartbeat
+          || now() - lastBridgeHeartbeat > HEARTBEAT_MAX_AGE_MS) {
+        json(res, 503, { error: 'Device bridge is not currently connected' }); return true;
+      }
       if (current && (current.status === 'queued' || current.status === 'dispatched')) {
         json(res, 409, { error: 'A device command is already pending' }); return true;
       }
@@ -239,7 +246,7 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
         if (latest && (latest.status === 'queued' || latest.status === 'dispatched')) {
           json(res, 409, { error: 'A device command is already pending' }); return true;
         }
-        command = { id: randomUUID(), status: 'queued', expiresAt: now() + COMMAND_TTL_MS,
+        command = { id: randomUUID(), status: 'queued', expiresAt: now() + QUEUE_TTL_MS,
           kind: data.kind, ...(validPower ? { power: data.power } : {}),
           ...(validSpeed ? { speed: data.speed } : {}) };
         json(res, 202, { id: command.id, status: 'queued' });
@@ -252,8 +259,10 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
       if (!controlReady) { json(res, 503, { error: 'Purifier control not enabled' }); return true; }
       if (!bridgeAuthorized(req, res)) return true;
       const current = commandState();
+      lastBridgeHeartbeat = now();
       if (!current || current.status !== 'queued') { json(res, 200, { status: 'idle' }); return true; }
       command.status = 'dispatched';
+      command.expiresAt = now() + COMMAND_TTL_MS;
       json(res, 200, { status: 'command', id: command.id, kind: command.kind,
         ...(command.kind === 'power' ? { power: command.power } : {}),
         ...(command.kind === 'speed' ? { speed: command.speed } : {}) });
