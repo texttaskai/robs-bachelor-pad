@@ -192,6 +192,16 @@ export function createLiveRoute({ env = process.env, fetchImpl = fetch, now = Da
             || (data.power !== null && typeof data.power !== 'boolean')) {
           json(res, 400, { error: 'Invalid purifier data' }); return true;
         }
+        if (data.power === null) {
+          // A failed device/cloud read must invalidate the last known good state;
+          // it must never be recycled as a new live observation.
+          purifier = null;
+          if (command && (command.status === 'queued' || command.status === 'dispatched')) {
+            command.status = 'failed';
+          }
+          json(res, 200, { received: true, status: 'unavailable' });
+          return true;
+        }
         purifier = {
           status: 'live',
           observedAt: new Date(now()).toISOString(),
