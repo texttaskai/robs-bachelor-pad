@@ -124,3 +124,28 @@ test('absent credentials fail closed: no token or live status can be activated',
     assert.equal((await fetch(base + '/api/bridge/purifier', {method:'POST'})).status, 503);
   } finally { server.close(); }
 });
+
+test('explicit tablet LAN mode uses a cookie that an HTTP private-IP WebView can store', async () => {
+  const lanEnv = {...env, WALL_LAN_HTTP:'true', OPENAI_API_KEY:'', ATLAS_INSTRUCTIONS:''};
+  const server = serverFor({env:lanEnv});
+  const base = await start(server);
+  try {
+    const response = await fetch(base + '/api/wall/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({passphrase:lanEnv.WALL_ACCESS_PASS})
+    });
+    assert.equal(response.status, 200);
+    const setCookie = response.headers.get('set-cookie');
+    assert.match(setCookie, /^slwall=/);
+    assert.match(setCookie, /HttpOnly/);
+    assert.match(setCookie, /SameSite=Strict/);
+    assert.doesNotMatch(setCookie, /; Secure/);
+    assert.equal((await fetch(base+'/api/live/status', {
+      headers:{Cookie:setCookie.split(';')[0]}
+    }).then(r=>r.json())).authorized, true);
+    assert.equal((await fetch(base+'/api/live/purifier', {
+      headers:{Cookie:setCookie.split(';')[0]}
+    })).status, 200);
+    assert.equal((await fetch(base+'/api/live/purifier')).status, 401);
+  } finally { server.close(); }
+});
