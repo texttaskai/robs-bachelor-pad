@@ -42,6 +42,14 @@ Owner-supplied VeSync device-list screenshot confirms **Core 200S Series**, assi
 
 The owner completed the Chromebook Linux setup on x86_64 with Python 3.13.5 and pyvesync 3.6.0; Git 2.47.3 retrieved the isolated feature branch. The locally run Python unit suite reported 5 tests passed. Direct authenticated, read-only discovery via `local-bridges/check-vesync.py` then reported exactly one supported purifier: `Core 200S Series`, model `Core200S`, power `True`, fan level `2` (Medium), mode `manual`, filter life `73`. No command changed hardware settings, and no device reading was sent to Railway. This is a successful local hardware-discovery qualification, **not** yet end-to-end telemetry acceptance or a production deployment.
 
+## Chromebook loopback live-lab procedure (no Railway secrets)
+
+After five Python and sixteen Node tests pass, start the ordinary server once with `npm start` and verify the vintage GE interface appears at `http://localhost:8787`. Stop it using Ctrl+C before launching the read-only bridge lab.
+
+Run `git pull --ff-only`, then `python local-bridges/run-local-lab.py` from the project directory with the `shady-lake-venv` Python environment active. The helper prompts for VeSync account email/password, then a new 16+ character wall passphrase twice (hidden input). It starts the existing 0.9.2 server bound **only** to Chromebook loopback `127.0.0.1`, generates ephemeral wall-session and bearer tokens, authenticates the real Core 200S, and delivers selected telemetry to the **local** `/api/bridge/purifier` endpoint once per minute. Nothing is sent to Railway. No OpenAI/API integration is enabled. No secrets are written to disk or placed into shell history. The remote VeSync cloud connection still occurs as part of polling.
+
+In Chromebook Chrome refresh `http://localhost:8787`, tap **LIVE DATA LOCKED** in the Levoit readout, and enter that chosen wall passphrase. The purifier's power and fan keys remain **simulation only**; live observations appear in the status text. Stop with Ctrl+C. A stopped VM or missing update must be labeled stale/unknown, not substituted with demo values. Do not run this loopback server with `HOST=0.0.0.0` or expose it to the Internet. This is development-only, not security-reviewed for public hosting.
+
 ## Levoit live telemetry pathway
 
 The existing purifier button remains **simulation only**. This work is read-only and does not connect device power or fan controls.
