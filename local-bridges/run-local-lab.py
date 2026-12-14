@@ -84,15 +84,38 @@ def request_local(token, path, data=None):
 async def execute_command(device, message, mapping):
     """Issue one whitelisted device command and verify refreshed device state."""
     kind = message.get("kind")
-    if kind == "power" and isinstance(message.get("power"), bool):
-        expected = message["power"]
-        result = await (device.turn_on() if expected else device.turn_off())
-        matches = lambda state: state["power"] is expected
+    # A command may spend time in the server queue. The state at the moment
+    # of the click is not proof that it is still safe to execute.
+    if kind == "power" and type(message.get("power")) is bool:
+        desired = message["power"]
+        previous = message.get("expectedPower")
+        if type(previous) is not bool or desired is previous:
+            return False
+        try:
+            before = await read_core200s_cloud(device)
+        except Exception:
+            return False
+        if before["power"] is not previous:
+            return False
+        result = await (device.turn_on() if desired else device.turn_off())
+        matches = lambda state: state["power"] is desired
     elif kind == "speed" and type(message.get("speed")) is int and message["speed"] in (1, 2, 3):
         speed = message["speed"]
+        try:
+            before = await read_core200s_cloud(device)
+        except Exception:
+            return False
+        if before["power"] is not True:
+            return False
         result = await device.set_fan_speed(speed)
         matches = lambda state: state["power"] is True and state["fan"] == {1: "Low", 2: "Medium", 3: "High"}[speed] and state["mode"] == "manual"
     elif kind == "sleep":
+        try:
+            before = await read_core200s_cloud(device)
+        except Exception:
+            return False
+        if before["power"] is not True:
+            return False
         result = await device.set_sleep_mode()
         matches = lambda state: state["power"] is True and state["mode"] == "sleep"
     else:
