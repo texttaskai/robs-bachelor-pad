@@ -1,3 +1,17 @@
+## 2026-12-14 — Latest observed two-way issue and correction
+
+**Observed by owner:** Local real-control server was online; the actual GE panel controlled the purifier successfully up to and including turning it OFF. After OFF, the **TURN ON** action did not appear or reconnect. Physical ON-from-dashboard was **not** accepted. Avoid more stand-alone test scripts.
+
+**Source-level failure candidate:** Direct cloud parser (`local-bridges/core200s_evidence.py`) rejected all device responses with null/missing/unsupported fan-level or mode, including `enabled:false`. If the Core 200S clears inactive fan/mode fields on shutdown, the cloud read was discarded, telemetry could be invalidated, and `wall-live.js` rightly disabled POWER because it had no live power reading. The user's terminal trace after OFF was not supplied, so this precise cause is **hypothesized, not independently proven**.
+
+**Applied fix:** When the freshly validated successful cloud envelope explicitly contains boolean `enabled:false`, accept OFF even if inactive fan level and mode are absent; publish `power:false`, `fan:null` and nullable `mode`, preserving actionability of `TURN ON`. When ON, enforce strict complete valid fan/mode fields. Server still requires a fresh live cloud reading, bridge heartbeat, authentication, explicit `expectedPower:false`, and pre-actuation second fresh cloud verification before ON. No blind 'ON' when cloud is unknown.
+
+**Tests:** Add parser OFF variations with missing/zero/null speed and mode, real-browser OFF-to-TURN-ON rendering and click contract, server OFF state TURN ON dispatch, and Python actuator OFF-to-ON with cleared inactive fields. CI is automation evidence only; physical acceptance remains open.
+
+**Next action (single local command):** Stop old Python lab with Ctrl+C, then `git pull --ff-only && python local-bridges/run-local-lab.py --real-control` from `~/shady-lake` with venv active. Open GE `http://localhost:8787` after it starts; observe **TURN ON** when purifier physically OFF; click once beside the unit. If POWER remains locked, do not bypass or repeatedly click; collect the latest `Direct cloud refresh` / `DIRECT CLOUD REFRESH FAILED` / command outcome lines. No Railway deploy, OA changes or public merge.
+
+---
+
 # Shady Lake 0.9.2 — Canonical CURRENT State (2026-12-14)
 
 **CURRENT owner directive:** Finish the existing GE stereo control panel as a genuinely two-way interface. Stop serializing fresh diagnostic test scripts and moving acceptance criteria. This CURRENT notice supersedes historical "--real-control locked" instructions recorded below, without rewriting past evidence.
