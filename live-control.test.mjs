@@ -43,7 +43,7 @@ test('real device control is explicitly opt-in; read-only installations remain d
     assert.equal(state.purifierConfigured, true);
     assert.equal(state.purifierControlEnabled, false);
     assert.equal((await request(base, '/api/live/purifier/command',
-      { kind: 'power', power: false }, { Cookie: cookie })).status, 503);
+      { kind: 'power', power: false, expectedPower: true }, { Cookie: cookie })).status, 503);
     assert.equal((await fetch(base + '/api/bridge/purifier/command', { headers: bearer })).status, 503);
   } finally { server.close(); }
 });
@@ -53,7 +53,7 @@ test('only unlocked wall can submit one strictly validated real command; bridge 
   try {
     const cookie = await unlock(base);
     const path = '/api/live/purifier/command';
-    const power = { kind: 'power', power: false };
+    const power = { kind: 'power', power: false, expectedPower: true };
     assert.equal((await request(base, path, power)).status, 401);
     assert.equal((await request(base, path, power,
       { Cookie: cookie, Origin: 'https://bad.example' })).status, 403);
@@ -128,8 +128,41 @@ test('lost cloud read invalidates previously live data immediately', async () =>
     const after = await (await fetch(base + '/api/live/purifier', {headers:wall})).json();
     assert.equal(after.status, 'no_reading');
     assert.equal((await request(base, '/api/live/purifier/command',
-      {kind:'power',power:true}, wall)).status, 503);
+      {kind:'power',power:true,expectedPower:false}, wall)).status, 503);
   } finally { server.close(); }
+});
+
+test('power compare-and-swap blocks stale button intentions and same-state actions', async () => {
+  const { server, base } = await start(control);
+  try {
+    const cookie = await unlock(base);
+    const wall = { Cookie: cookie };
+    const path = '/api/live/purifier/command';
+    assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
+    await fetch(base + '/api/bridge/purifier/command', { headers: bearer });
+
+    // Power button captured ON -> OFF, but the device turned OFF before POST.
+    assert.equal((await request(base, '/api/bridge/purifier',
+      { ...livePayload, power:false, fan:null }, bearer)).status, 200);
+    assert.equal((await request(base, path,
+      {kind:'power', power:false, expectedPower:true}, wall)).status, 409);
+
+    // A stale TURN ON cannot become an unintended TURN OFF.
+    assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
+    assert.equal((await request(base, path,
+      {kind:'power', power:true, expectedPower:false}, wall)).status, 409);
+
+    // Any power request without a previous-state precondition must be rejected.
+    assert.equal((await request(base, path, {kind:'power',power:false}, wall)).status, 400);
+    assert.equal((await request(base, path,
+      {kind:'power',power:true,expectedPower:true}, wall)).status, 400);
+    assert.equal((await request(base, path,
+      {kind:'power',power:false,expectedPower:'true'}, wall)).status, 400);
+
+    // When old and current states match, a deliberate ON -> OFF request queues.
+    assert.equal((await request(base, path,
+      {kind:'power',power:false,expectedPower:true}, wall)).status, 202);
+  } finally {server.close();}
 });
 
 test('undelivered commands expire instead of running late or replaying', async () => {
@@ -140,7 +173,7 @@ test('undelivered commands expire instead of running late or replaying', async (
     const wall = { Cookie: cookie };
     assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
     await fetch(base + '/api/bridge/purifier/command', { headers: bearer });
-    const queued = await (await request(base, '/api/live/purifier/command', {kind:'power', power:false}, wall)).json();
+    const queued = await (await request(base, '/api/live/purifier/command', {kind:'power', power:false, expectedPower:true}, wall)).json();
     clock += 31_000;
     assert.deepEqual(await (await fetch(base + '/api/bridge/purifier/command', {headers:bearer})).json(),
       {status:'idle'});
@@ -148,6 +181,6 @@ test('undelivered commands expire instead of running late or replaying', async (
     assert.deepEqual(readback.command, { id:queued.id, status:'expired' });
     assert.equal((await request(base, '/api/bridge/purifier/ack', {id:queued.id,ok:true},bearer)).status,409);
     clock += 181_000;
-    assert.equal((await request(base, '/api/live/purifier/command', {kind:'power',power:true},wall)).status,503);
+    assert.equal((await request(base, '/api/live/purifier/command', {kind:'power',power:true,expectedPower:false},wall)).status,503);
   } finally {server.close();}
 });
