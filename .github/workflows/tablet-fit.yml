@@ -1,0 +1,25 @@
+name: GE Stereo 0.9.1 tablet layout acceptance
+on:
+  push:
+    branches: [release/ge-stereo-0.9.1-tablet-fit]
+    paths: ['.github/workflows/tablet-fit.yml', 'tablet-fit-check.mjs', 'index.html']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chromium-tablet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated Chromium test tooling
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.57.0
+          npx playwright install chromium
+      - name: Test JavaScript and UI state
+        run: node --test test.mjs
+      - name: Test real Lenovo landscape viewport geometry
+        run: node tablet-fit-check.mjs
