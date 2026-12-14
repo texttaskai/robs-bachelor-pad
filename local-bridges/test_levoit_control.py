@@ -155,6 +155,76 @@ class DeviceCommandTests(unittest.IsolatedAsyncioTestCase):
             dev, {"kind": "power", "power": True, "expectedPower": False}, StubMapping))
         self.assertEqual([c for c in dev.calls if c[0] in ("off", "on")], [("off",), ("on",)])
 
+    async def test_verified_off_on_returns_exact_cloud_state_for_dashboard(self):
+        dev = FakeDevice()
+        off_ok, off_state = await lab.execute_command_with_readback(
+            dev, {"kind": "power", "power": False, "expectedPower": True}, StubMapping
+        )
+        self.assertTrue(off_ok)
+        self.assertIs(off_state["power"], False)
+        self.assertIsNone(off_state["fan"])
+        self.assertEqual([v for v in dev.calls if v[0] == "cloud"], [
+            ("cloud", "getPurifierStatus"),
+            ("cloud", "getPurifierStatus"),
+        ])
+        # A successful command consumes exactly two cloud reads: pre and proof.
+        # A third read after success could fail and lose a verified transition.
+        on_ok, on_state = await lab.execute_command_with_readback(
+            dev, {"kind": "power", "power": True, "expectedPower": False}, StubMapping
+        )
+        self.assertTrue(on_ok)
+        self.assertIs(on_state["power"], True)
+        self.assertIn(on_state["fan"], ("Low", "Medium", "High", "Sleep"))
+        self.assertEqual([v for v in dev.calls if v[0] in ("off", "on")],
+                         [("off",), ("on",)])
+
+    async def test_speed_one_two_three_reports_each_cloud_selected_state(self):
+        dev = FakeDevice()
+        for speed, label in [(1, "Low"), (2, "Medium"), (3, "High")]:
+            with self.subTest(speed=speed):
+                ok, state = await lab.execute_command_with_readback(
+                    dev, {"kind": "speed", "speed": speed}, StubMapping
+                )
+                self.assertTrue(ok)
+                self.assertIs(state["power"], True)
+                self.assertEqual(state["fan"], label)
+                self.assertEqual(state["mode"], "manual")
+        self.assertEqual([v for v in dev.calls if v[0] == "speed"],
+                         [("speed", 1), ("speed", 2), ("speed", 3)])
+
+    async def test_unconfirmed_write_still_returns_observed_latest_state(self):
+        dev = FakeDevice()
+        async def changed_but_ack_failed():
+            dev.calls.append(("off",))
+            dev.actual_power = False
+            return False
+        dev.turn_off = changed_but_ack_failed
+        ok, state = await lab.execute_command_with_readback(
+            dev, {"kind": "power", "power": False, "expectedPower": True}, StubMapping
+        )
+        self.assertFalse(ok)
+        self.assertIs(state["power"], False)
+        self.assertEqual([v for v in dev.calls if v[0] == "off"], [("off",)])
+
+    async def test_post_command_cloud_loss_never_reuses_previous_telemetry(self):
+        dev = FakeDevice()
+        original = dev.call_bypassv2_api
+        reads = 0
+        async def cloud_then_error(method):
+            nonlocal reads
+            reads += 1
+            if reads >= 2:
+                raise RuntimeError("unavailable")
+            return await original(method)
+        dev.call_bypassv2_api = cloud_then_error
+        with patch.object(lab.asyncio, "sleep", new_callable=AsyncMock):
+            ok, state = await lab.execute_command_with_readback(
+                dev, {"kind": "power", "power": False, "expectedPower": True}, StubMapping
+            )
+        self.assertFalse(ok)
+        self.assertIsNone(state)
+        self.assertEqual([v for v in dev.calls if v[0] == "off"], [("off",)])
+
     async def test_fan_speed_and_sleep_use_whitelisted_device_methods(self):
         dev = FakeDevice()
         self.assertTrue(await lab.execute_command(dev, {"kind": "speed", "speed": 3}, StubMapping))
