@@ -8,6 +8,9 @@
   const launch = document.getElementById('launch-atlas');
   const purifierLabel = document.getElementById('purifier-label');
   const purifierButton = document.getElementById('purifier');
+  const fanButtons = [...document.querySelectorAll('[data-fan]')];
+  const fanCaption = fanButtons[0]?.closest('.mini')?.querySelector('p');
+  let lastLive = null, controlBusy = false;
   const savedPurifierText = purifierLabel ? purifierLabel.textContent : '';
 
   async function jsonFetch(path, options) {
@@ -216,31 +219,100 @@
   }
 
   async function refreshPurifier() {
-    if (!purifierLabel || !capabilities || !capabilities.purifierConfigured) return;
+    if (!purifierLabel || !capabilities || !capabilities.purifierConfigured) return null;
     if (!capabilities.authorized) {
       purifierLabel.textContent = 'LIVE DATA LOCKED / TAP TO UNLOCK';
-      return;
+      return null;
     }
     try {
       const data = await jsonFetch('/api/live/purifier');
+      lastLive = data;
       if (data.status !== 'live') {
         purifierLabel.textContent = data.status === 'stale'
           ? 'LEVOIT / DATA STALE — NO LIVE READING'
           : 'LEVOIT / NO LIVE READING';
-        return;
+        return data;
       }
       const parts = ['LIVE', data.power === null ? 'POWER UNKNOWN' : (data.power ? 'ON' : 'OFF')];
       if (data.pm25 !== null) parts.push('PM2.5 ' + data.pm25);
       if (data.aqi !== null) parts.push('AQI ' + data.aqi);
       if (data.filterPercent !== null) parts.push('FILTER ' + data.filterPercent + '%');
       if (data.fan) parts.push(data.fan);
+      if (capabilities.purifierControlEnabled) {
+        const status = data.command?.status;
+        if (status === 'queued' || status === 'dispatched') parts.unshift('COMMAND PENDING');
+        if (status === 'confirmed') parts.push('COMMAND CONFIRMED');
+        if (status === 'failed' || status === 'expired') parts.unshift('COMMAND NOT CONFIRMED');
+        if (purifierButton) purifierButton.setAttribute('aria-pressed', String(data.power === true));
+        fanButtons.forEach(b => b.setAttribute('aria-pressed', String(data.fan === ({1:'Low',2:'Medium',3:'High'})[Number(b.dataset.fan)])));
+        if (fanCaption) fanCaption.textContent = 'LIVE CONTROL • DEVICE CONFIRMATION';
+      }
       purifierLabel.textContent = parts.join(' • ');
       purifierLabel.title = 'Device data received ' + new Date(data.observedAt).toLocaleString() +
-        '. Power control on this demo remains simulated.';
-      if (purifierButton) purifierButton.title = 'Demo control only — does not operate the physical Levoit';
+        (capabilities.purifierControlEnabled ? '. Private two-way controls enabled.' : '. Power/fan controls are demo only.');
+      if (purifierButton) purifierButton.title = capabilities.purifierControlEnabled
+        ? 'Real purifier ON/OFF — requires private wall unlock and fresh state' : 'Demo control only — does not operate the physical Levoit';
+      return data;
     } catch {
+      lastLive = null;
       purifierLabel.textContent = 'LEVOIT / LIVE DATA UNAVAILABLE';
+      return null;
     }
+  }
+
+  async function commandPurifier(intent) {
+    if (controlBusy) return;
+    controlBusy = true;
+    try {
+      if (!(await unlock())) return;
+      const data = await refreshPurifier();
+      if (!data || data.status !== 'live' || typeof data.power !== 'boolean') {
+        purifierLabel.textContent = 'LEVOIT / NO FRESH READING — CONTROL BLOCKED';
+        return;
+      }
+      if (data.command?.status === 'queued' || data.command?.status === 'dispatched') {
+        purifierLabel.textContent = 'LEVOIT / PRIOR COMMAND STILL PENDING';
+        return;
+      }
+      const payload = intent.kind === 'power'
+        ? { kind: 'power', power: !data.power } : intent;
+      if (payload.kind !== 'power' && !data.power) {
+        purifierLabel.textContent = 'LEVOIT / TURN POWER ON BEFORE CHANGING FAN';
+        return;
+      }
+      await jsonFetch('/api/live/purifier/command', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      purifierLabel.textContent = 'LEVOIT / COMMAND PENDING — VERIFYING DEVICE';
+    } catch (err) {
+      purifierLabel.textContent = 'LEVOIT / CONTROL NOT ACCEPTED: ' + err.message;
+    } finally {
+      controlBusy = false;
+    }
+  }
+
+  function installRealControls() {
+    if (!capabilities.purifierControlEnabled) return;
+    // Target capture listeners run before the legacy demo handlers. No demo mutation.
+    const intercept = (element, intent) => element?.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      commandPurifier(intent);
+    }, true);
+    intercept(purifierButton, { kind: 'power' });
+    fanButtons.forEach(button => intercept(button,
+      { kind: 'speed', speed: Number(button.dataset.fan) }));
+    if (fanButtons.length) {
+      const sleep = document.createElement('button');
+      sleep.className = 'chip';
+      sleep.textContent = 'S';
+      sleep.title = 'Set the real purifier to Sleep mode';
+      sleep.setAttribute('aria-label', 'Sleep mode');
+      fanButtons[fanButtons.length - 1].parentNode.append(sleep);
+      intercept(sleep, { kind: 'sleep' });
+    }
+    if (fanCaption) fanCaption.textContent = 'REAL CONTROL • PRIVATE ACCESS';
   }
 
   async function init() {
@@ -254,6 +326,7 @@
       voiceStatus('Private Atlas voice is available. Tap LAUNCH ATLAS to connect.');
     }
     if (capabilities.purifierConfigured) {
+      installRealControls();
       purifierLabel.title = 'Tap to unlock live purifier readings';
       purifierLabel.style.cursor = 'pointer';
       purifierLabel.addEventListener('click', async () => {
@@ -263,7 +336,8 @@
         setTimeout(refreshPurifier, 0);
       });
       await refreshPurifier();
-      polling = setInterval(() => { if (!document.hidden) refreshPurifier(); }, 30000);
+      polling = setInterval(() => { if (!document.hidden) refreshPurifier(); },
+        capabilities.purifierControlEnabled ? 2000 : 30000);
     } else {
       purifierLabel.textContent = savedPurifierText;
     }
