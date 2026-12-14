@@ -520,7 +520,8 @@ if(document.addEventListener){
   },{passive:true});
   ['pointerup','pointercancel'].forEach(function(name){document.addEventListener(name,function(){document.querySelectorAll('button.wall-pressed').forEach(function(b){b.classList.remove('wall-pressed');});},{passive:true});});
 }
-\nvar keys={scene:'lounge',inside:65,outside:55,purifier:false,fan:1,pathway:false,outscene:'sunset'};
+
+var keys={scene:'lounge',inside:65,outside:55,purifier:false,fan:1,pathway:false,outscene:'sunset'};
 var state=Object.assign({},keys);
 try{var loaded=JSON.parse(localStorage.getItem('bachelor-pad-demo-v1')||'{}');if(loaded&&typeof loaded==='object')for(var key of Object.keys(keys)){if(typeof loaded[key]===typeof keys[key])state[key]=loaded[key];}}catch(_){}
 function save(){try{localStorage.setItem('bachelor-pad-demo-v1',JSON.stringify(state));}catch(_){}}
