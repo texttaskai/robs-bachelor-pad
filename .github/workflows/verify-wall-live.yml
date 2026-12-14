@@ -17,3 +17,5 @@ jobs:
           node-version: '22'
       - name: Verify original dashboard and guarded integrations
         run: npm test
+      - name: Syntax-check browser, bridge and server modules
+        run: node --check wall-live.js && node --check live-services.mjs && node --check local-bridges/levoit-home-assistant.mjs && node --check server.mjs
