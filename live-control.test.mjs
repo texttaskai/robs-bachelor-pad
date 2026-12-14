@@ -112,6 +112,26 @@ test('fan speed and sleep are whitelisted and never sent without fresh on-state'
   } finally { server.close(); }
 });
 
+test('lost cloud read invalidates previously live data immediately', async () => {
+  const { server, base } = await start(control);
+  try {
+    const cookie = await unlock(base);
+    const wall = { Cookie: cookie };
+    assert.equal((await request(base, '/api/bridge/purifier', livePayload, bearer)).status, 200);
+    await fetch(base + '/api/bridge/purifier/command', { headers: bearer });
+    const before = await (await fetch(base + '/api/live/purifier', {headers:wall})).json();
+    assert.equal(before.status, 'live');
+    assert.equal(before.fan, 'Medium');
+    const unknown = {power:null, fan:null, mode:null, pm25:null, aqi:null, filterPercent:null};
+    const invalidated = await request(base, '/api/bridge/purifier', unknown, bearer);
+    assert.equal(invalidated.status, 200);
+    const after = await (await fetch(base + '/api/live/purifier', {headers:wall})).json();
+    assert.equal(after.status, 'no_reading');
+    assert.equal((await request(base, '/api/live/purifier/command',
+      {kind:'power',power:true}, wall)).status, 503);
+  } finally { server.close(); }
+});
+
 test('undelivered commands expire instead of running late or replaying', async () => {
   let clock = Date.parse('2026-12-14T19:00:00Z');
   const { server, base } = await start(control, () => clock);
