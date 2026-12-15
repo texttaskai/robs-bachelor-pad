@@ -333,6 +333,7 @@ public final class MainActivity extends Activity {
         reconnect.setOnClickListener(v -> {
             if (!busy) {
                 loggedIn = false;
+                cloud.logout();
                 showSignIn("");
             }
         });
@@ -493,6 +494,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         ui.removeCallbacks(ticker);
         io.shutdownNow();
+        cloud.logout();
         super.onDestroy();
     }
 }
