@@ -41,11 +41,11 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -10
           mkdir -p dist
-          cp "$APK" dist/ShadyLake-Wall-0.9.2-FIX.apk
-          sha256sum dist/ShadyLake-Wall-0.9.2-FIX.apk | tee dist/ShadyLake-Wall-0.9.2-FIX.sha256
+          cp "$APK" dist/ShadyLake-GE-0.9.3-Restored.apk
+          sha256sum dist/ShadyLake-GE-0.9.3-Restored.apk | tee dist/ShadyLake-GE-0.9.3-Restored.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: ShadyLake-Wall-0.9.2-FIX-APK
+          name: ShadyLake-GE-0.9.3-Restored-APK
           path: dist/*
           if-no-files-found: error
           retention-days: 90
