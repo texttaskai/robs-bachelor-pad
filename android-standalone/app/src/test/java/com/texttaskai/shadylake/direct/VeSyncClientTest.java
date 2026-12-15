@@ -2,7 +2,11 @@ package com.texttaskai.shadylake.direct;
 
 import static org.junit.Assert.*;
 
-import com.sun.net.httpserver.HttpServer;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.InetAddress;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -15,7 +19,8 @@ import org.junit.Test;
 
 /** Exercises real VeSyncClient JSON-over-HTTP behavior against deterministic fake cloud. */
 public final class VeSyncClientTest {
-    private HttpServer server;
+    private ServerSocket server;
+    private Thread serverThread;
     private VeSyncClient client;
     private volatile boolean power = true;
     private volatile int level = 1;
@@ -26,13 +31,33 @@ public final class VeSyncClientTest {
     private final AtomicInteger sleeps = new AtomicInteger();
 
     @Before public void start() throws Exception {
-        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/", exchange -> {
-            JSONObject reply;
-            try {
-                byte[] body = exchange.getRequestBody().readAllBytes();
+        server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        serverThread = new Thread(() -> {
+          while (!server.isClosed()) {
+            try (Socket socket = server.accept()) {
+              socket.setSoTimeout(10000);
+              InputStream in = socket.getInputStream();
+              ByteArrayOutputStream headerBytes = new ByteArrayOutputStream();
+              int ch;
+              String head;
+              while ((ch = in.read()) >= 0) {
+                headerBytes.write(ch);
+                head = headerBytes.toString("UTF-8");
+                if (head.endsWith("\r\n\r\n")) break;
+                if (headerBytes.size() > 32768) throw new java.io.IOException("Header too large");
+              }
+              head = headerBytes.toString("UTF-8");
+              String path = head.split("\r\n")[0].split(" ")[1];
+              int size = 0;
+              for (String line : head.split("\r\n")) {
+                if (line.toLowerCase().startsWith("content-length:")) {
+                    size = Integer.parseInt(line.split(":",2)[1].trim());
+                }
+              }
+              byte[] body = in.readNBytes(size);
+              JSONObject reply;
+              try {
                 JSONObject request = new JSONObject(new String(body, StandardCharsets.UTF_8));
-                String path = exchange.getRequestURI().getPath();
                 if (path.endsWith("/authByPWDOrOTM")) {
                     assertEquals("authByPWDOrOTM", request.getString("method"));
                     assertEquals("vesyncApp", request.getString("clientType"));
@@ -83,22 +108,26 @@ public final class VeSyncClientTest {
                     } else throw new AssertionError("unsupported API action");
                     reply=new JSONObject().put("code",0).put("result",inner);
                 } else throw new AssertionError("unknown path "+path);
-                byte[] bytes=reply.toString().getBytes(StandardCharsets.UTF_8);
-                exchange.getResponseHeaders().set("Content-Type","application/json");
-                exchange.sendResponseHeaders(200,bytes.length);
-                try(OutputStream out=exchange.getResponseBody()){out.write(bytes);}
-            } catch (Throwable error) {
-                byte[] bytes=("{\"code\":999,\"msg\":\"mock-error\"}").getBytes(StandardCharsets.UTF_8);
-                exchange.sendResponseHeaders(200,bytes.length);
-                try(OutputStream out=exchange.getResponseBody()){out.write(bytes);}
-            } finally {
-                exchange.close();
+              } catch (Throwable error) {
+                reply = new JSONObject().put("code",999).put("msg","mock-error");
+              }
+              byte[] bytes = reply.toString().getBytes(StandardCharsets.UTF_8);
+              String response = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                  + "Content-Length: " + bytes.length + "\r\nConnection: close\r\n\r\n";
+              OutputStream out = socket.getOutputStream();
+              out.write(response.getBytes(StandardCharsets.US_ASCII));
+              out.write(bytes);
+              out.flush();
+            } catch (Exception ignored) {
+              if (server.isClosed()) break;
             }
-        });
-        server.start();
-        client = new VeSyncClient("http://127.0.0.1:"+server.getAddress().getPort());
+          }
+        }, "vesync-mock");
+        serverThread.setDaemon(true);
+        serverThread.start();
+        client = new VeSyncClient("http://127.0.0.1:"+server.getLocalPort());
     }
-    @After public void stop(){server.stop(0);}
+    @After public void stop() throws Exception { server.close(); serverThread.join(1000); }
 
     @Test public void loginDiscoversCore200SAndRoundTripsOffOnSpeedsSleep() throws Exception {
         client.login("person@example.com","password");
