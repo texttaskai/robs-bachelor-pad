@@ -1,4 +1,22 @@
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+// CI-friendly Maven Central mirror: GitHub-hosted runners repeatedly receive
+// 429 Too Many Requests from repo.maven.apache.org. Google mirrors Maven Central.
+// Keep the canonical Maven Central as an explicit fallback after the mirror.
+def centralMirror = { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+pluginManagement {
+  repositories {
+    google()
+    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+    mavenCentral()
+    gradlePluginPortal()
+  }
+}
+dependencyResolutionManagement {
+  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+  repositories {
+    google()
+    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+    mavenCentral()
+  }
+}
 rootProject.name = "ShadyLakeWall"
 include ':app'
