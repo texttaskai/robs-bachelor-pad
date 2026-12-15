@@ -25,6 +25,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.net.URI;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -55,7 +57,9 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(19, 24, 20));
         getWindow().setNavigationBarColor(Color.rgb(19, 24, 20));
         baseUrl = getPreferences(MODE_PRIVATE).getString(ADDRESS, "");
-        if (baseUrl.isEmpty()) showSetup("");
+        // Always show the approved GE stereo dashboard, even before network setup.
+        // Configuration is a secondary action, never the first thing the owner sees.
+        if (baseUrl.isEmpty()) showOffline();
         else openDashboard(baseUrl);
     }
 
@@ -185,8 +189,28 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void showOffline() {
+        openDashboard(null);
+    }
+
+    private String bundledDashboard() throws Exception {
+        try (InputStream in = getAssets().open("shady-lake-offline.html");
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+            return out.toString("UTF-8");
+        }
+    }
+
     private void openDashboard(String address) {
-        baseUrl = address;
+        if (address != null) baseUrl = address;
+        // Release the old WebView when reconnecting/falling back.
+        if (dashboard != null) {
+            dashboard.stopLoading();
+            dashboard.destroy();
+            dashboard = null;
+        }
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(20, 28, 22));
         dashboard = new WebView(this);
@@ -212,10 +236,9 @@ public final class MainActivity extends Activity {
             @Override public void onReceivedError(WebView view,
                     WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    runOnUiThread(() -> showSetup(
-                        "Cannot connect to the Chromebook bridge. Verify " +
-                        "Linux is running, ChromeOS TCP 8787 forwarding is ON, " +
-                        "and this is the Chromebook Wi-Fi IP."));
+                    // Never replace the owner's dashboard with a setup form
+                    // because Linux is offline or port forwarding isn't ready.
+                    runOnUiThread(() -> showOffline());
                 }
             }
         });
@@ -249,7 +272,7 @@ public final class MainActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         Button server = new Button(this);
-        server.setText("SERVER");
+        server.setText(address == null ? "CONNECT" : "SERVER");
         server.setTextSize(9);
         server.setAllCaps(true);
         server.setAlpha(.80f);
@@ -257,8 +280,29 @@ public final class MainActivity extends Activity {
             dp(74), dp(42), Gravity.RIGHT | Gravity.TOP);
         root.addView(server, buttonParams);
         server.setOnClickListener(v -> showSetup(""));
+        if (address == null) {
+            TextView offline = text("OFFLINE PREVIEW • NO HARDWARE CONTROL", 12,
+                Color.rgb(255, 224, 173));
+            offline.setGravity(Gravity.CENTER);
+            offline.setBackgroundColor(Color.rgb(41, 52, 42));
+            FrameLayout.LayoutParams banner = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+            root.addView(offline, banner);
+        }
         setContentView(root);
-        dashboard.loadUrl(baseUrl + "/");
+        if (address == null) {
+            try {
+                dashboard.loadDataWithBaseURL("https://offline.shady-lake.invalid/",
+                    bundledDashboard(), "text/html", "UTF-8", null);
+            } catch (Exception ignored) {
+                // Unavailable asset is a packaging error, not a device failure.
+                TextView error = text("Shady Lake UI asset missing", 20, CREAM);
+                root.addView(error);
+            }
+        } else {
+            dashboard.loadUrl(address + "/");
+        }
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions,
