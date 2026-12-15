@@ -1,0 +1,30 @@
+name: Shady Lake Core200S readback diagnostics
+
+on:
+  push:
+    branches:
+      - feature/sl-atlas-levoit-live-0.9.2
+  pull_request:
+    paths:
+      - 'local-bridges/**'
+      - '.github/workflows/vesync-readback.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  no-hardware-diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned VeSync parser dependencies
+        run: python -m pip install --disable-pip-version-check pyvesync==3.6.0
+      - name: Syntax-check all local bridge scripts
+        run: python -m compileall -q local-bridges
+      - name: Run no-hardware tests
+        run: python -m unittest discover -s local-bridges -p 'test_*.py' -v

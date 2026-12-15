@@ -1,0 +1,66 @@
+name: Smoke test Shady Lake Android launch
+on:
+  push:
+    branches: [feature/sl-atlas-levoit-live-0.9.2]
+    paths:
+      - 'android-wall/**'
+      - '.github/workflows/android-launch-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Locate Android SDK
+        run: echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Install Android SDK 35
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -1)
+          fi
+          yes | "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" || test -d "$ANDROID_HOME/platforms/android-35"
+      - name: Build Android APK
+        run: gradle -p android-wall :app:assembleDebug --no-daemon
+      - name: Hardware-accelerated Android launch and screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb install -r android-wall/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -W -n com.texttaskai.shadylake.wall.restored/com.texttaskai.shadylake.wall.MainActivity | tee /tmp/shadylake-launch.txt
+            sleep 5
+            adb shell dumpsys activity activities > /tmp/shadylake-activities.txt
+            adb logcat -d -v time > /tmp/shadylake-logcat.txt
+            mkdir -p launch-evidence
+            cp /tmp/shadylake-launch.txt /tmp/shadylake-activities.txt /tmp/shadylake-logcat.txt launch-evidence/
+            adb shell screencap -p /sdcard/shadylake-launch.png
+            adb pull /sdcard/shadylake-launch.png launch-evidence/launch.png
+            grep -Fq 'com.texttaskai.shadylake.wall.MainActivity' /tmp/shadylake-activities.txt
+            if grep -A12 -B1 -E 'FATAL EXCEPTION' /tmp/shadylake-logcat.txt | grep -q 'com.texttaskai.shadylake.wall'; then
+              echo "Shady Lake Android app crashed"; exit 1
+            fi
+            echo "APP LAUNCH SUCCEEDED"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShadyLake-Android-Launch-Evidence
+          path: launch-evidence/
+          retention-days: 30

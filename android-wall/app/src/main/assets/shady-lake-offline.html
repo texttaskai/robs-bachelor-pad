@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#242c28">
+
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="screen-orientation" content="landscape">
+<title>Rob's Bachelor Pad · Shady Lake</title>
+<style>
+:root{--ink:#242c28;--panel:#313d36;--panel2:#3e4b40;--cream:#f1e7d0;--muted:#b4baa8;--amber:#e4b06b;--orange:#b76543;--line:#667065;--deep:#161f1b;--ok:#a0be91;font-family:Trebuchet MS,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#171c19;color:var(--cream)}
+body{background:radial-gradient(ellipse at top right,#445144 0%,#232d27 48%,#151c18 100%);min-height:100dvh;padding:13px}
+button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #eed39a;outline-offset:3px}
+.shell{max-width:1360px;min-height:calc(100dvh - 26px);margin:auto;background:linear-gradient(120deg,#324038,#26312c);border:1px solid #778174;border-radius:18px;box-shadow:0 16px 60px #0008,inset 0 2px 0 #83907a50;overflow:hidden;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 26px;gap:15px;background:linear-gradient(90deg,#28352e,#303b33);border-bottom:1px solid #79817150}
+.brand small,.micro{display:block;letter-spacing:.21em;font-size:10px;font-weight:bold;color:var(--amber)}
+.brand strong{display:block;font-weight:700;font-size:clamp(20px,2.4vw,31px);letter-spacing:.085em;line-height:1.2}
+.brand em{font-style:normal;color:var(--amber)}
+.nav{display:flex;gap:7px;border:1px solid #727b6e;padding:5px;border-radius:12px;background:#1c2923}
+.nav button{min-width:130px;padding:11px 22px;border:0;color:#c9ccb9;border-radius:8px;background:transparent;letter-spacing:.10em;font-size:13px;font-weight:bold}
+.nav button[aria-selected=true]{color:#241e16;background:linear-gradient(180deg,#e6be84,#b98449);box-shadow:0 2px 5px #0006,inset 0 1px #fff7}
+.clock{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:87px;font-variant-numeric:tabular-nums}
+.clock-face{width:64px;height:64px;border-radius:50%;position:relative;flex:none;border:3px solid #bb9b71;box-shadow:0 0 0 2px #2a2925,0 2px 7px #0008,inset 0 0 0 2px #bca57e66;background:radial-gradient(circle,#3a4037 0 60%,transparent 61%),repeating-conic-gradient(from 0deg,#d4b584 0deg 2deg,transparent 2deg 30deg),linear-gradient(150deg,#75513a,#31372f)}
+.clock-face:before{content:"";position:absolute;inset:8px;border-radius:50%;border:1px solid #c9aa7452}
+.clock-hand{position:absolute;left:50%;bottom:50%;display:block;transform-origin:50% 100%;border-radius:5px;background:#e8d9bd;box-shadow:0 1px 3px #0008}
+.clock-hand.hour{height:22%;width:4px}.clock-hand.minute{height:33%;width:2px;background:var(--amber)}
+.clock-hub{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:var(--amber);border:1px solid #3b3528;transform:translate(-50%,-50%)}
+.clock strong{display:block;font-size:17px;letter-spacing:.13em;color:#f2debf;line-height:1.1}
+.clock small{display:block;font-size:9px;letter-spacing:.11em;color:var(--muted)}
+.content{flex:1;display:flex;flex-direction:column;padding:18px 24px 10px;gap:18px}.screen{width:100%}
+.screen[hidden]{display:none}.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:17px}
+.hero h2{font-size:clamp(23px,3vw,43px);font-weight:400;margin:5px 0 3px;letter-spacing:-.035em}
+.hero p{margin:0;color:#c0c5b7;font-size:13px}
+.mode-mark{border-left:2px solid var(--amber);padding-left:13px;text-align:right}.mode-mark strong{font-size:16px;display:block}.mode-mark small{font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(290px,.95fr);gap:17px}
+.panel{background:linear-gradient(145deg,#36443a,#2e3a33);border:1px solid #76817270;border-radius:14px;box-shadow:inset 0 1px 0 #c4cbaf19,0 6px 17px #0002;padding:18px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px;gap:8px}
+.panel-title{margin:0;letter-spacing:.15em;text-transform:uppercase;font-size:12px;color:#f3e5ca}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.12em;color:#c7c6a9}.lamp:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px #eeb7689b}
+.scene-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:19px}
+.push{position:relative;min-height:83px;border:1px solid #818674;color:#ebdfc7;background:linear-gradient(180deg,#516054,#34423a);border-radius:10px;padding:12px;text-align:left;box-shadow:0 5px 0 #1b241f,0 8px 9px #0004,inset 0 1px #f3f1cf20;transition:transform .12s,box-shadow .12s}
+.push:active,.push[aria-pressed=true]{transform:translateY(3px);box-shadow:0 2px 0 #1b241f,inset 0 2px 7px #0005;background:linear-gradient(180deg,#3f503f,#485c48)}
+.push b{display:block;font-size:15px;letter-spacing:.02em}.push small{display:block;margin-top:7px;font-size:11px;color:#c5c7af}
+.push:after{content:"";position:absolute;top:13px;right:13px;height:7px;width:7px;background:#819180;border-radius:100%;box-shadow:0 1px 3px #0009}
+.push[aria-pressed=true]:after{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.control{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.control b{font-size:16px}.control p{margin:4px 0 0;color:#bdc5b3;font-size:12px}
+.number{min-width:75px;text-align:right;font-variant-numeric:tabular-nums;color:var(--amber);font-size:25px;font-weight:bold}
+input[type=range]{width:100%;height:26px;accent-color:#d8ac6f;cursor:pointer}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mini{background:#25352c;border:1px solid #73816b55;border-radius:10px;padding:14px;min-height:115px;display:flex;flex-direction:column;justify-content:space-between}
+.mini h3{margin:0;font-size:12px;letter-spacing:.09em;color:#e8dfc7}.mini p{margin:5px 0 0;font-size:12px;color:#adb8a8}
+.chip{border:1px solid #aeb1946e;background:#57634d;color:#fff0d4;padding:9px 12px;border-radius:8px;font-size:13px;font-weight:bold;min-height:39px}
+.chip[aria-pressed=true]{background:var(--amber);color:#2d291c}
+.chip-row{display:flex;gap:7px;flex-wrap:wrap}.chip-row .chip{min-width:48px}
+.atlas{margin-top:14px;background:linear-gradient(110deg,#26342f,#3c4538);border:1px solid #bca07180;border-radius:12px;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.atlas h3{font-size:15px;margin:3px 0}.atlas p{font-size:11px;color:#b5bba8;margin:0}
+.atlas button,.action{border:1px solid #d3ae79;background:linear-gradient(180deg,#efc78d,#c38a51);color:#2c2d21;border-radius:8px;min-height:43px;padding:10px 15px;letter-spacing:.02em;font-size:13px;font-weight:bold;box-shadow:0 3px 0 #674e32}
+.atlas button:active,.action:active{transform:translateY(2px);box-shadow:0 1px 0 #674e32}
+.door-monitor{border:2px solid #b29b7c;border-radius:9px;background:#181e1b;padding:7px;box-shadow:inset 0 0 0 2px #101610,0 5px 13px #0005;margin-bottom:14px}
+.door-top,.door-bottom{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:4px 6px;color:#d8c5a4;font-size:10px;letter-spacing:.11em}
+.door-top em{font-style:normal;color:var(--amber)}
+#door-monitor-status{color:#c4c3af;white-space:nowrap}
+.door-glass{position:relative;height:120px;display:grid;place-items:center;overflow:hidden;border:1px solid #566057;background:linear-gradient(0deg,#101b1caa,#101b1caa),repeating-linear-gradient(0deg,#3e554c 0 1px,#132222 1px 5px);box-shadow:inset 0 0 25px #000a}
+.door-glass:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 15%,#91a58b11 45%,transparent 75%)}
+.door-center{text-align:center;z-index:1;padding:12px}.door-center strong{display:block;color:#d6cba9;font-size:14px;letter-spacing:.14em}.door-center small{display:block;color:#9fae9f;font-size:11px;margin-top:8px}
+.door-glass.is-ringing{border-color:var(--amber);box-shadow:inset 0 0 24px #b77b4570}
+.door-glass.is-ringing .door-center strong,#door-glass.is-ringing .door-center strong{color:var(--amber)}
+.door-bottom .chip{min-height:35px;padding:6px 12px;white-space:nowrap;font-size:11px}
+.illustration{position:relative;height:175px;border:1px solid #75817380;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 79% 24%,#e8aa6b 0 14px,transparent 16px),linear-gradient(160deg,#607266 0%,#a9785c 48%,#363f39 50%,#202d28 100%);margin-bottom:14px}
+.illustration:before{content:"";position:absolute;left:-8%;bottom:0;width:85%;height:55%;background:#303b32;clip-path:polygon(0 100%,0 78%,15% 58%,30% 67%,47% 17%,62% 42%,77% 15%,100% 80%,100% 100%);opacity:.8}
+.illustration:after{content:"SHADY LAKE •  EST. WHENEVER";position:absolute;bottom:11px;left:16px;letter-spacing:.2em;font-size:9px;color:#e4d0aa}
+.status-line{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #ffffff18}
+.status-line:last-child{border:0}.status-line span{color:#c5ccbd;font-size:13px}.status-line strong{font-size:13px;color:#f0cf9c}
+.footer{margin-top:auto;padding:11px 25px 13px;border-top:1px solid #88927e35;display:flex;justify-content:space-between;gap:12px;align-items:center;color:#bfc4b2;font-size:11px;letter-spacing:.03em}
+.footer strong{color:#e3b879}.demo-label{font-size:10px;letter-spacing:.12em;color:#dec493}
+.overlay{position:fixed;inset:0;z-index:20;background:#101812b5;display:grid;place-items:center;padding:24px}
+.overlay[hidden]{display:none}.dialog{max-width:430px;width:100%;border:1px solid #d7b67a;background:linear-gradient(145deg,#39473a,#222f28);border-radius:18px;padding:25px;box-shadow:0 20px 80px #0009}
+.dialog h2{font-size:30px;font-weight:400;margin:8px 0}.dialog p{color:#d1d1bc;line-height:1.5}.dialog .action{margin-top:10px}
+@media(max-width:920px){.topbar{padding:12px 14px}.content{padding:15px}.grid{grid-template-columns:1fr}.hero h2{font-size:29px}.clock strong{font-size:19px}.nav button{min-width:95px;padding:10px}.scene-row{grid-template-columns:repeat(3,1fr)}.footer{flex-wrap:wrap}}
+@media(max-width:560px){.topbar{flex-wrap:wrap}.brand{width:100%}.clock{display:none}.nav{width:100%;justify-content:center}.nav button{flex:1}.scene-row{grid-template-columns:1fr}.mini-grid{grid-template-columns:1fr 1fr}.atlas{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* GE STEREO EDITION 0.2 — visual faceplate only. Existing device state/logic retained. */
+:root{--ink:#211d19;--panel:#292a27;--panel2:#3a3b34;--cream:#f4e6c9;--muted:#bab5a4;--amber:#df9e45;--orange:#a85e32;--line:#aea58f;--deep:#101513;--ok:#a5c1a0}
+html,body{background:#281a13}
+body{padding:16px;background:repeating-linear-gradient(92deg,#412a1b 0px,#52331d 4px,#412819 7px,#533720 17px,#382318 27px),linear-gradient(#3d2b1e,#241710)}
+.shell{max-width:1400px;min-height:calc(100dvh - 32px);border:9px solid #6f4729;border-radius:17px;padding:0;background:linear-gradient(135deg,#2e2c28,#111816);box-shadow:0 22px 60px #130b07c9,inset 0 0 0 2px #ad7346,inset 0 0 0 5px #27190f}
+.topbar{padding:14px 27px;gap:12px;background:repeating-linear-gradient(0deg,#c8bda6 0,#c5b8a2 2px,#bcb19b 3px,#c2b6a1 5px);border-bottom:5px solid #886c4b;box-shadow:inset 0 2px #f5e6cd,0 4px 0 #191b18;color:#332b23}
+.brand small,.micro{color:#daa15c}
+.brand small{font-size:9px;letter-spacing:.21em;color:#63513f}
+.brand strong{font-family:Georgia,'Times New Roman',serif;color:#33291f;font-size:clamp(21px,2.4vw,31px);font-weight:700;letter-spacing:.09em}
+.brand em{color:#97552d}
+.nav{padding:4px;gap:5px;border:1px solid #817564;border-radius:4px;background:#393832;box-shadow:inset 0 2px 6px #0007}
+.nav button{min-width:112px;padding:12px 15px;border-radius:3px;background:linear-gradient(#dad6c8,#8f8c7d);color:#313029;box-shadow:0 3px 0 #514d42,inset 0 1px #fff;letter-spacing:.15em;font-size:11px}
+.nav button[aria-selected=true]{background:linear-gradient(#f1d9ad,#b68c55);color:#2d241a;box-shadow:0 1px 0 #514d42,inset 0 2px 4px #775427a6;transform:translateY(2px)}
+.clock{min-width:82px;gap:3px;color:#332b23}
+.clock-face{width:58px;height:58px;border-color:#71533a;box-shadow:0 0 0 2px #ded0ad,0 2px 5px #0005;background:radial-gradient(circle,#303b33 0 61%,transparent 62%),repeating-conic-gradient(from 0deg,#c89b60 0deg 2deg,transparent 2deg 30deg),linear-gradient(150deg,#625038,#25302b)}
+.clock strong{color:#332921;font-size:15px;font-weight:800;letter-spacing:.1em}
+.clock small{font-size:8px;color:#635445}
+.content{padding:17px 23px 14px;gap:16px;background:repeating-linear-gradient(0deg,#252824 0px,#232622 2px,#222520 3px,#232722 5px)}
+.hero{margin-bottom:11px;padding:3px 2px}
+.hero h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(25px,2.7vw,39px);font-weight:400;color:#e9d8b8;letter-spacing:.01em}
+.hero p{color:#bdb3a0}
+.hero .micro{font-size:9px;letter-spacing:.25em}
+.mode-mark{border-left:2px solid #ad793e}.mode-mark strong{font-size:13px;letter-spacing:.09em}.mode-mark small{letter-spacing:.1em}
+.grid{grid-template-columns:minmax(0,1.28fr) minmax(280px,.82fr);gap:14px}
+.panel{background:linear-gradient(155deg,#393a32,#272c28 53%,#222622);border:1px solid #a39a83;border-radius:5px;padding:16px;box-shadow:inset 0 2px #a3a49732,inset 0 0 0 3px #161c1880,0 6px 11px #0006}
+.panel-head{padding-bottom:10px;margin-bottom:13px;border-bottom:1px solid #9f956344}
+.panel-title{font-size:11px;letter-spacing:.19em;color:#e9d0a3}
+.lamp{font-size:9px}.lamp:before{background:#d89e50}
+.scene-row{gap:9px;margin-bottom:15px}
+.push{min-height:69px;border-radius:3px;border:1px solid #a7a697;color:#302c22;background:linear-gradient(160deg,#d1cbbc 0%,#aaa99b 45%,#82897e 100%);padding:9px 10px;box-shadow:0 5px 0 #4b483c,0 7px 10px #0007,inset 0 1px #fff8}
+.push b{font-size:13px}.push small{font-size:10px;color:#45483d;margin-top:6px}
+.push:after{top:7px;right:7px;background:#62675c}
+.push:active,.push[aria-pressed=true]{transform:translateY(3px);color:#f2dec0;background:linear-gradient(180deg,#626954,#4c594a);box-shadow:0 2px 0 #4b483c,inset 0 2px 7px #0007}
+.push[aria-pressed=true] small{color:#e1cdae}
+.control b{font-size:15px;font-weight:600}.control p{font-size:11px}
+.number{font-family:Georgia,serif;color:#e1aa66;font-size:24px}
+input[type=range]{accent-color:#d3a06a;height:23px}
+.mini{background:#161e1b;border:1px solid #696e5e;border-radius:4px;min-height:98px;padding:12px}
+.mini h3{color:#d8bc8a}.mini p{color:#a5aea2}
+.chip{border-radius:3px;color:#302c22;border:1px solid #c0b6a1;background:linear-gradient(145deg,#d8d1bd,#9fa296);box-shadow:0 2px 0 #515044;min-height:36px;font-size:11px}
+.chip[aria-pressed=true]{background:linear-gradient(#ecc48b,#c58c53)}
+.atlas{border-radius:4px;background:linear-gradient(90deg,#181f1c,#363e31);border:1px solid #93784b;margin-top:15px}
+.atlas .micro{color:#e8bc77}.atlas h3{font-family:Georgia,serif;font-weight:400;font-size:17px}
+.atlas button,.action{border-radius:3px;background:linear-gradient(#ddd6bf,#ac9c81);color:#342a21;box-shadow:0 3px 0 #635441;min-height:40px}
+.door-monitor{display:grid;grid-template-columns:165px minmax(0,1fr) 140px;align-items:stretch;gap:10px;border:4px solid #99764a;border-radius:4px;margin:0 0 3px;padding:8px;background:linear-gradient(180deg,#363b35,#171e1b);box-shadow:inset 0 0 0 2px #171c18,0 5px 13px #0009}
+.door-top,.door-bottom{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:10px 8px;font-size:10px;letter-spacing:.15em}
+.door-top{border-right:1px solid #a58c665b}.door-top em{display:block;margin-top:8px}.door-bottom{border-left:1px solid #a58c665b;align-items:stretch}
+.door-bottom .chip{width:100%}
+.door-glass{height:112px;min-width:0;border:2px solid #687568;background:radial-gradient(ellipse at 50% 45%,#32463b 0%,#1b2926 75%),repeating-linear-gradient(0deg,transparent 0 3px,#0004 3px 4px);box-shadow:inset 0 0 30px #0009}
+.door-center strong{font-family:Georgia,'Times New Roman',serif;color:#e3c998;font-size:19px;letter-spacing:.1em}
+.door-center small{font-size:11px}
+.door-glass.is-ringing{border-color:#edb464;box-shadow:inset 0 0 35px #b58b4529,0 0 9px #b58547aa}
+.illustration{height:115px;border-radius:3px}
+.status-line{padding:8px 0}
+.footer{background:linear-gradient(#262b26,#181c18);border-top:2px solid #7b6546;padding:10px 22px;font-size:10px}
+.footer strong{color:#e4b36e}
+.overlay .dialog{border-radius:6px;background:linear-gradient(145deg,#4d4739,#202923)}
+@media(max-width:1000px){.topbar{padding:10px 13px}.content{padding:12px}.grid{grid-template-columns:1fr}.panel{padding:13px}.scene-row{margin-bottom:10px}.door-monitor{grid-template-columns:135px minmax(0,1fr) 135px}.door-top,.door-bottom{padding:5px}.door-glass{height:96px}}
+@media(max-width:700px){body{padding:5px}.shell{min-height:calc(100dvh - 10px);border-width:5px}.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand clock" "nav nav";padding:8px 10px;gap:6px}.brand{grid-area:brand;min-width:0;width:auto}.brand strong{font-size:20px}.clock{grid-area:clock;min-width:65px;display:flex}.clock-face{height:43px;width:43px}.clock strong{font-size:13px}.clock small{display:none}.nav{grid-area:nav;justify-content:stretch;width:100%;padding:3px}.nav button{min-width:0;flex:1;padding:9px 7px}.content{padding:10px;gap:9px}.hero h2{font-size:25px}.hero p{font-size:11px}.mode-mark strong{font-size:10px}.mode-mark small{font-size:9px}.door-monitor{grid-template-columns:1fr;gap:4px;padding:6px}.door-top,.door-bottom{flex-direction:row;align-items:center;justify-content:space-between;border:0;padding:4px}.door-top em{display:inline;margin:0}.door-glass{height:86px}.door-center strong{font-size:15px}.door-bottom .chip{width:auto}.scene-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.push{padding:7px;min-height:66px}.push b{font-size:11px}.push small{font-size:9px}.mini-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.footer{padding:8px;letter-spacing:0}.footer .demo-label{font-size:9px}}
+@media(max-width:390px){.scene-row{grid-template-columns:1fr}.mini-grid{grid-template-columns:1fr}.hero{display:block}.mode-mark{display:none}}
+
+/* GE Stereo Edition 0.3: aged veneer, ivory interlocked keys, rotary dials. */
+body{background:radial-gradient(ellipse at 17% 8%,#d6ac6331,transparent 55%),repeating-linear-gradient(92deg,#4a2b19 0 3px,#87562e 4px 7px,#5d3921 9px 15px,#a16f3d 16px 18px,#59351f 21px 35px)}
+.shell{border:11px solid #8e5a30;border-radius:12px;box-shadow:0 20px 55px #170c06c9,inset 0 0 0 2px #bc844b,inset 0 0 0 5px #49301d;background:repeating-linear-gradient(94deg,#603b22 0 3px,#935f35 4px 8px,#714829 9px 16px,#ad7240 17px 22px,#51321e 23px 39px)}
+.topbar{background:linear-gradient(108deg,#e6d7af,#d2bd95 25%,#e5cea2 47%,#bdaa80 78%,#dfc9a1);box-shadow:inset 0 2px #fff4d0a1,inset 0 -3px #8d735853,0 4px #151c16}
+.content{background:radial-gradient(ellipse at 11% 6%,#cfac6330,transparent 52%),linear-gradient(150deg,#302e27,#202824 67%,#2b2922)}
+.panel{background:radial-gradient(ellipse at 90% 3%,#d3b77314,transparent 69%),linear-gradient(165deg,#424138,#272c29 56%,#282a24);border:2px solid #a99b7e;box-shadow:inset 0 0 0 3px #161c19,inset 0 2px #cfc39d5e,0 7px 13px #0008;border-radius:3px}
+.panel-title{color:#f1d7a0}
+.door-monitor{background:linear-gradient(100deg,#44402e,#2b332b 45%,#2a302c);border-color:#ae8b59}
+
+/* Interlocked piano keys: the selected key is down; the old key springs back up. */
+.scene-row{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:9px;padding:11px 10px 18px;margin:0 0 20px;background:linear-gradient(#13120f,#41392c 14%,#211f1b);border:2px solid #78664e;border-radius:2px;box-shadow:inset 0 3px 12px #080807,0 1px #c2a67f66}
+.scene-row:before{content:"";position:absolute;inset:5px;border:1px solid #aa906b44;pointer-events:none}
+.push{z-index:1;position:relative;display:flex;flex-direction:column;justify-content:center;text-align:center;min-width:0;min-height:84px;padding:12px 5px 9px;border:2px solid #ab9977;border-bottom:3px solid #7b6b50;border-radius:2px;color:#3b3020;background:radial-gradient(ellipse at 80% 3%,#fff7dd9a,transparent 70%),linear-gradient(100deg,#aa9878,#dfcca6 19%,#e9d8ae 52%,#baa47b 89%,#968265);box-shadow:0 9px 0 #645641,0 11px 0 #242019,0 16px 10px #0009,inset 2px 0 #fff9db9c,inset -2px 0 #6551345b;transform:translateY(0);transition:transform 220ms cubic-bezier(.2,1.45,.3,1),box-shadow 220ms,background 220ms}
+.push:before{content:"";position:absolute;top:5px;left:5px;right:5px;height:8px;background:linear-gradient(#fff9ddbb,#c5b38d15);border-bottom:1px solid #927c587b;pointer-events:none}
+.push:after{top:auto;right:auto;left:50%;bottom:7px;transform:translateX(-50%);height:3px;width:9px;border-radius:0;background:#847354;box-shadow:inset 0 1px #fce3b0aa}
+.push b{font-size:clamp(10px,1.14vw,14px);font-weight:800;letter-spacing:.045em;text-transform:uppercase;line-height:1.2}
+.push small{font-size:9px;letter-spacing:.02em;text-transform:uppercase;color:#5f523e;margin-top:6px}
+.push[aria-pressed="true"],.push:active{transform:translateY(9px);color:#312719;border-color:#917b56;background:linear-gradient(115deg,#a99675,#d1bd92 52%,#98835f);box-shadow:0 1px 0 #5f503a,0 2px 2px #000b,inset 1px 5px 9px #604b2e61}
+.push[aria-pressed="true"] small{color:#52432d}
+.push[aria-pressed="true"]:after{background:#d59c52;box-shadow:0 0 8px #ecc083}
+.push:focus-visible{outline:3px solid #f1c883;outline-offset:3px}
+
+/* Brushed brass mounting plate, raised ivory grip, radial index marks. */
+.rotary-unit{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:145px;margin:7px 0 8px;padding:9px 10px 13px;border:1px solid #8b795a;border-radius:3px;background:linear-gradient(93deg,#99835f,#dbc9a0 19%,#e2d3ac 53%,#ad9874 87%,#857151);box-shadow:inset 0 0 0 3px #59493221,inset 0 2px 6px #fff8d840,0 4px 7px #0007}
+.rotary-unit:before,.rotary-unit:after{content:"";position:absolute;top:11px;width:5px;height:5px;border-radius:50%;background:#766248;box-shadow:inset 0 1px 2px #0009}
+.rotary-unit:before{left:12px}.rotary-unit:after{right:12px}
+.dial-surround{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:112px;height:112px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 225deg,#62523b 0deg 1.2deg,transparent 1.2deg 22.5deg);-webkit-mask-image:radial-gradient(transparent 0 43px,#000 44px 51px,transparent 52px);mask-image:radial-gradient(transparent 0 43px,#000 44px 51px,transparent 52px)}
+.rotary-knob{width:82px;height:82px;position:relative;z-index:1;display:grid;place-items:center;border-radius:50%;border:3px solid #837055;background:radial-gradient(circle at 26% 20%,#fff6d7,#b7a17a 46%,#7f6d50 75%,#363329 99%);box-shadow:0 0 0 2px #c0a677,0 3px 0 #39352b,0 7px 9px #0008,inset 0 0 0 2px #e5d1a3,inset 2px 2px 10px #ffefc997;touch-action:none;cursor:grab;user-select:none}
+.rotary-knob:active{cursor:grabbing}
+.rotary-knob:focus-visible{outline:3px solid #6e4424;outline-offset:7px}
+.dial-face{display:block;position:relative;width:68px;height:68px;border-radius:50%;transform:rotate(var(--dial-angle,-135deg));transition:transform 75ms linear;background:repeating-conic-gradient(#c9ba92 0deg 4deg,#a49776 4deg 7deg,#d1c19b 7deg 11deg);box-shadow:inset 0 2px 5px #fff9d9a5,inset 0 -4px 8px #5d503a87,0 0 0 1px #625844}
+.dial-face:before{content:"";position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 25% 20%,#e9d3a6,#91805d 78%);box-shadow:inset 0 2px 4px #fff9ddad}
+.dial-pointer{position:absolute;top:4px;left:50%;transform:translateX(-50%);height:21px;width:4px;border-radius:2px;background:#70482e;box-shadow:0 1px #fce0b1;z-index:2}
+.dial-markings{width:min(220px,100%);display:flex;justify-content:space-between;gap:7px;align-items:center;margin-top:13px;color:#594a36;letter-spacing:.08em;font-size:9px;font-weight:800}
+.dial-markings span:nth-child(2){font-size:10px;letter-spacing:.14em}
+.control{margin-bottom:5px}
+.number{background:#232821;border:1px solid #675a43;border-radius:2px;color:#eeb977;box-shadow:inset 0 2px 5px #0008;padding:4px;min-width:66px;font:600 19px/1.3 Georgia,serif}
+.chip-row .chip{border-radius:2px;box-shadow:0 5px #4b473a,0 8px 6px #0007;transform:translateY(0);transition:transform 170ms,box-shadow 170ms}
+.chip-row .chip[aria-pressed="true"]{transform:translateY(5px);box-shadow:0 0 #4b473a,inset 0 3px 7px #68513c89}
+@media(max-width:1000px) and (min-width:741px){.grid{grid-template-columns:minmax(0,1.17fr) minmax(260px,.83fr)}.panel{padding:12px}.scene-row{gap:6px}.push{min-height:72px}.rotary-unit{min-height:130px}.rotary-knob{width:76px;height:76px}.dial-face{width:62px;height:62px}.dial-surround{width:103px;height:103px}}
+@media(max-width:740px){.scene-row{grid-template-columns:repeat(3,minmax(0,1fr));padding:9px 7px 15px;gap:6px}.push{min-height:75px;padding:11px 3px 7px}.push b{font-size:10px}.push small{font-size:8px}.rotary-unit{min-height:130px}}
+@media(max-width:390px){.scene-row{grid-template-columns:repeat(3,minmax(0,1fr))}.push b{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.push,.dial-face{transition:none!important}}
+
+/* Edition 0.4 — fourth ivory interlock; no new framework or display surface. */
+.scene-row.interior-keys{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:740px){
+ .scene-row.interior-keys{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .scene-row.interior-keys .push{padding-inline:2px}
+ .scene-row.interior-keys .push b{font-size:9px}
+ .scene-row.interior-keys .push small{font-size:8px}
+}
+@media(max-width:390px){
+ .scene-row.interior-keys{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* GE Stereo 0.5: small speaker-test controls, still ivory hardware. */
+.atlas-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
+.atlas-actions button{min-width:112px;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+#voice-label{max-width:360px;line-height:1.4}
+@media(max-width:920px){.atlas-actions{width:100%;justify-content:flex-start}}
+@media(max-width:560px){.atlas-actions{width:100%}.atlas-actions button{flex:1;min-width:0;padding:9px 7px}}
+
+/* GE Stereo 0.6 — recessed microphone test sub-panel, matching the ivory controls. */
+.mic-lab{margin-top:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(120deg,#151d19,#343d32);border:1px solid #94815e;border-radius:3px;box-shadow:inset 0 2px 8px #090d0a}
+.mic-lab .micro{font-size:9px}.mic-lab p{color:#c5c6b1;margin:4px 0 0;font-size:11px;max-width:410px;line-height:1.4}
+.mic-lab .atlas-actions button{min-width:110px;max-width:none}
+.mic-lab button[disabled]{opacity:.47;cursor:not-allowed}
+@media(max-width:560px){.mic-lab .atlas-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
+
+/* GE Stereo 0.9 / Ivory launcher, manual tank gauges and safe slide simulation. */
+.atlas-actions a.atlas-launch{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:43px;padding:10px 15px;border:1px solid #e5c18c;border-radius:3px;background:linear-gradient(180deg,#f8e6bc,#caa271);box-shadow:0 4px 0 #6b5135;color:#302a20;font:800 11px/1.2 Georgia,serif;letter-spacing:.075em;white-space:nowrap}
+.atlas-actions a.atlas-launch:focus-visible,.slide-actions button:focus-visible,.clear-tanks:focus-visible{outline:3px solid #f4d39a;outline-offset:3px}
+.atlas-actions a.atlas-launch:active{transform:translateY(3px);box-shadow:0 1px 0 #6b5135}
+.slide-lounge,.tanks-panel{margin-top:16px;padding:13px 14px;background:linear-gradient(145deg,#212b24,#313c30);border:1px solid #928263;border-radius:4px;box-shadow:inset 0 2px 7px #0b130f}
+.systems-heading{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.systems-heading .micro{color:#eed4a1;font-size:10px;letter-spacing:.08em}
+.systems-heading .lamp{font-size:9px;white-space:nowrap}
+.slide-lounge p{margin:10px 0;color:#f0d8a8;font:600 12px Georgia,serif;line-height:1.5}
+.slide-groove,.tank-meter{height:18px;border-radius:2px;border:1px solid #9a8665;background:#101c17;box-shadow:inset 0 2px 7px #000a;overflow:hidden}
+.slide-groove span,.tank-meter span{display:block;width:0%;height:100%;background:linear-gradient(90deg,#b48d58,#f0c28d);transition:width .4s ease}
+.slide-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0}
+.slide-actions button,.clear-tanks{border:1px solid #c3a782;border-radius:3px;background:linear-gradient(#e7d8b5,#bbab88);color:#332d22;padding:11px 9px;min-height:43px;font:800 11px Georgia,serif;letter-spacing:.07em;cursor:pointer;box-shadow:0 3px 0 #746348}
+.slide-actions button[aria-pressed=true]{transform:translateY(3px);box-shadow:inset 0 2px 6px #554b3f80;background:#bc9866}
+.slide-lounge small,.tanks-panel small{display:block;margin-top:7px;font-size:10px;line-height:1.45;color:#c8c5b3}
+.tanks-hint{font-size:11px;color:#d5cdb4;line-height:1.45;margin:9px 0}
+.tank-row{margin:12px 0}
+.tank-name{display:flex;justify-content:space-between;gap:8px;color:#e6dbbf;font-size:11px;letter-spacing:.04em}
+.tank-name span{color:#e9b77a;font-variant-numeric:tabular-nums;font-weight:700}
+.tank-meter{height:14px;margin:7px 0 0}
+.tank-row input[type=range]{margin:3px 0 0;display:block;accent-color:#e1b67e;touch-action:pan-y}
+.tanks-panel .clear-tanks{width:100%;background:#394337;color:#e7d7b4;border-color:#9e9074;font-size:10px;box-shadow:none;margin-top:5px}
+@media(max-width:740px){.slide-actions{gap:6px}.systems-heading{flex-wrap:wrap}.atlas-actions a.atlas-launch{flex:1}}
+@media(prefers-reduced-motion:reduce){.slide-groove span,.tank-meter span{transition:none}}
+
+
+/* GE Stereo 0.9.1 — wall-tablet fixed landscape appliance mode.
+   Do not scroll or silently omit controls. Preserve controls and vintage faceplate. */
+@media (orientation:landscape) and (min-width:700px) and (max-height:1050px) {
+  html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+  body{height:100dvh;min-height:0;padding:5px;overflow:hidden}
+  .shell{width:100%;max-width:none;height:calc(100dvh - 10px);min-height:0;
+    border-width:6px;overflow:hidden;display:flex;flex-direction:column}
+  .topbar{flex:0 0 auto;min-height:0;padding:5px 17px 6px;gap:9px;border-bottom-width:3px}
+  .brand small{font-size:8px}
+  .brand strong{font-size:clamp(20px,2.1vw,27px);line-height:1.05}
+  .nav{padding:3px;gap:4px}
+  .nav button{min-width:100px;padding:9px 11px;font-size:10px;min-height:36px}
+  .clock{min-width:65px;gap:0}
+  .clock-face{height:38px;width:38px;border-width:2px}
+  .clock strong{font-size:12px;letter-spacing:.06em}
+  .clock small{font-size:7px}
+  .content{flex:1 1 auto;min-height:0;padding:7px 12px 6px;gap:0;display:block;overflow:hidden}
+  .screen:not([hidden]){height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .screen[hidden]{display:none}
+  .hero{flex:0 0 auto;min-height:0;padding:0 2px;margin:0 0 7px;gap:8px}
+  .hero .micro{font-size:8px;letter-spacing:.15em}
+  .hero h2{font-size:clamp(20px,2.45vw,31px);margin:1px 0 0;line-height:1.02}
+  .hero p{font-size:10px;line-height:1.2}
+  .mode-mark{padding-left:8px}
+  .mode-mark strong{font-size:11px}
+  .mode-mark small{font-size:9px}
+  .grid{display:grid;flex:1 1 auto;min-height:0;
+    grid-template-columns:minmax(0,1.28fr) minmax(265px,.82fr);gap:9px}
+  .panel{min-height:0;min-width:0;overflow:hidden;padding:9px 11px}
+  .panel-head{margin-bottom:6px;gap:5px}
+  .panel-title{font-size:10px}
+  .lamp{font-size:8px;letter-spacing:.06em}
+  .scene-row{margin:0 0 7px;padding:6px 6px 10px;gap:5px}
+  .push{min-height:53px;padding:6px 3px 5px}
+  .push b{font-size:11px;line-height:1.15}
+  .push small{font-size:8px;margin-top:3px}
+  .scene-row.interior-keys{gap:4px;padding:6px 5px 10px}
+  .scene-row.interior-keys .push{min-height:53px}
+  .scene-row.interior-keys .push b{font-size:10px}
+  .scene-row.interior-keys .push small{font-size:8px}
+  .control{margin:0 0 3px;gap:5px}
+  .control b{font-size:12px}
+  .control p{margin:0;font-size:9px}
+  .number{font-size:16px;padding:1px 5px;min-width:48px}
+  .rotary-unit{min-height:94px;height:94px;margin:3px 0 4px;padding:5px}
+  .dial-surround{width:81px;height:81px;top:4px}
+  .rotary-knob{height:63px;width:63px}
+  .dial-face{height:50px;width:50px}
+  .dial-markings{margin-top:3px;font-size:8px;width:min(180px,100%)}
+  .dial-markings span:nth-child(2){font-size:8px}
+  .atlas{margin-top:5px;padding:7px 9px;gap:6px;min-height:0;border-radius:4px}
+  .atlas h3{font-size:12px;margin:2px 0}
+  .atlas p{font-size:9px;line-height:1.2}
+  .atlas .micro{font-size:8px}
+  .atlas-actions{gap:5px;justify-content:flex-end}
+  .atlas-actions button,.atlas-actions a.atlas-launch{font-size:9px;min-width:0;min-height:32px;padding:5px 7px}
+  .mic-lab{margin-top:6px;padding:6px 9px;gap:6px}
+  .mic-lab p{font-size:9px;margin:1px 0 0}
+  .mic-lab .atlas-actions button{min-width:0}
+  .mini-grid{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mini{min-height:63px;padding:8px}
+  .mini h3{font-size:10px}
+  .mini p{font-size:9px;margin:2px 0}
+  .chip{min-height:30px;font-size:10px;padding:5px 8px}
+  .chip-row{gap:4px}
+  .chip-row .chip{min-width:32px;min-height:28px;padding:3px 6px}
+  .door-monitor{flex:0 0 auto;height:67px;min-height:0;display:grid;
+    grid-template-columns:155px minmax(0,1fr) 145px;padding:4px;margin:0 0 7px;gap:6px;border-width:2px}
+  .door-top,.door-bottom{display:flex;flex-direction:column;align-items:flex-start;
+    justify-content:center;padding:3px 6px;gap:2px;font-size:8px}
+  .door-top em{margin-top:3px}
+  .door-bottom{align-items:stretch}
+  .door-bottom .chip{min-height:27px;padding:3px 6px;font-size:9px}
+  .door-glass{height:56px;min-height:0}
+  .door-center{padding:3px}
+  .door-center strong{font-size:11px}
+  .door-center small{font-size:9px;margin-top:2px}
+  .slide-lounge,.tanks-panel{margin-top:8px;padding:8px 9px}
+  .systems-heading .micro{font-size:9px}
+  .slide-lounge p{font-size:10px;margin:5px 0;line-height:1.2}
+  .slide-groove{height:11px}
+  .slide-actions{margin:7px 0;gap:5px}
+  .slide-actions button{min-height:32px;padding:5px 8px;font-size:10px}
+  .slide-lounge small,.tanks-panel small{font-size:9px;line-height:1.2;margin-top:3px}
+  .illustration{height:65px;margin-bottom:5px;border-radius:3px}
+  .status-line{padding:4px 0;min-height:26px}
+  .status-line span,.status-line strong{font-size:10px}
+  .status-line .chip{min-height:27px;font-size:9px}
+  .tanks-panel{margin-top:7px;padding:7px 9px}
+  .tanks-hint{font-size:9px;line-height:1.15;margin:3px 0}
+  .tank-row{display:grid;grid-template-columns:94px minmax(0,1fr) 95px;
+    gap:7px;align-items:center;margin:3px 0;min-height:31px}
+  .tank-name{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .tank-name strong{font-size:9px;white-space:nowrap}
+  .tank-name span{font-size:9px;white-space:nowrap}
+  .tank-meter{height:12px;margin:0}
+  .tank-row input[type=range]{height:28px;min-width:0;margin:0}
+  .clear-tanks{min-height:28px;padding:4px 6px;font-size:9px;margin:3px 0 0}
+  .footer{flex:0 0 auto;min-height:0;padding:4px 11px;gap:7px;flex-wrap:nowrap;font-size:9px;line-height:1.2}
+  .footer .demo-label{font-size:8px;white-space:nowrap}
+  .footer #event{max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (orientation:landscape) and (min-width:700px) and (max-height:700px){
+  .topbar{padding-top:3px;padding-bottom:3px}
+  .clock-face{height:31px;width:31px}
+  .hero{margin-bottom:3px}
+  .hero p{display:none}
+  .panel{padding:6px 8px}
+  .door-monitor{height:54px;margin-bottom:4px}
+  .door-glass{height:44px}
+  .scene-row{margin-bottom:4px}
+  .push,.scene-row.interior-keys .push{min-height:47px}
+  .rotary-unit{height:78px;min-height:78px}
+  .rotary-knob{width:52px;height:52px}
+  .dial-face{width:41px;height:41px}
+  .dial-surround{height:70px;width:70px}
+  .illustration{height:45px}
+  .atlas{margin-top:3px}
+  .mic-lab{margin-top:3px}
+  .status-line{min-height:22px;padding:3px 0}
+  .tank-row{min-height:27px;margin:2px 0}
+  .tanks-panel{margin-top:5px}
+}
+
+/* Wall Edition: immediate tactile response without relying on network. */
+button{touch-action:manipulation;transition:transform 65ms ease,filter 65ms ease}
+button:active,.wall-pressed{transform:translateY(2px) scale(.985);filter:brightness(.93)}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="topbar">
+ <div class="brand"><small>ROB'S BACHELOR PAD / FIELD EDITION</small><strong>SHADY <em>LAKE</em></strong></div>
+ <nav class="nav" role="tablist" aria-label="Dashboard pages">
+  <button id="tab-interior" role="tab" aria-controls="interior" aria-selected="true" tabindex="0">INTERIOR</button>
+  <button id="tab-exterior" role="tab" aria-controls="exterior" aria-selected="false" tabindex="-1">EXTERIOR</button>
+ </nav>
+ <div class="clock"><div class="clock-face" role="img" aria-label="Mid-century analog clock showing local time"><i id="hand-hour" class="clock-hand hour"></i><i id="hand-minute" class="clock-hand minute"></i><i class="clock-hub"></i></div><strong id="clock">--:--</strong><small id="today">LOCAL TIME</small></div>
+</header>
+<div class="content" id="swipe-area">
+<section class="screen" id="interior" role="tabpanel" aria-labelledby="tab-interior">
+ <div class="hero">
+  <div><span class="micro">01 / THE LIVING QUARTERS</span><h2>Make yourself at home.</h2><p>Warm lights, a good movie, and a little room to breathe.</p></div>
+  <div class="mode-mark"><strong id="scene-status">LOUNGE</strong><small>ACTIVE SCENE · DEMO</small></div>
+ </div>
+<div class="door-monitor" aria-label="Front door monitor. No camera is connected.">
+    <div class="door-top"><span>FRONT DOOR <em>/ CH 01</em></span><span id="door-monitor-status" role="status">CAMERA OFFLINE</span></div>
+    <div class="door-glass" id="door-glass"><div class="door-center"><strong id="door-monitor-title">NO VIDEO SIGNAL</strong><small id="door-monitor-copy">Ready for doorbell integration</small></div></div>
+    <div class="door-bottom"><span>ENTRY MONITOR • DEMO</span><button class="chip" id="doorbell-indoor" type="button">TEST RING</button></div>
+   </div>
+ <div class="grid">
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Mood presets</h3><span class="lamp">READY</span></div>
+   <div class="scene-row interior-keys">
+    <button class="push" data-scene="morning" aria-pressed="false"><b>Lake Morning</b><small>Easy does it</small></button>
+    <button class="push" data-scene="lounge" aria-pressed="true"><b>Afternoon Lounge</b><small>Stay a while</small></button>
+    <button class="push" data-scene="movie" aria-pressed="false"><b>Movie Night</b><small>Lights down</small></button>
+    <button class="push" data-scene="date" aria-pressed="false"><b>Date Night</b><small>Low & golden</small></button>
+   </div>
+   <div class="control"><div><b>Living room LEDs</b><p>Soft light, no harsh edges</p></div><span class="number" id="interior-value">65%</span></div>
+   <div class="rotary-unit"><div class="dial-surround" aria-hidden="true"></div><div class="rotary-knob" id="interior-dial" role="slider" tabindex="0" data-rotary="inside" aria-label="Living room LED brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" aria-valuetext="65 percent"><span class="dial-face"><span class="dial-pointer"></span></span></div><div class="dial-markings"><span>MIN</span><span>LED LEVEL</span><span>MAX</span></div></div>
+   <div class="atlas">
+    <div><span class="micro">ATLAS / VOICE CHANNEL</span><h3>Welcome home, Shady Lake.</h3><p id="voice-label" role="status">Launch opens ChatGPT on this device; tap Voice there. The private Atlas API is not connected yet.</p></div>
+    <div class="atlas-actions"><a id="launch-atlas" class="atlas-launch" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" aria-label="Launch ChatGPT for voice conversation">LAUNCH ATLAS</a><button id="speak-test" type="button">Test speaker</button><button id="arrival" type="button">Try arrival + voice</button></div>
+   </div>
+   <div class="mic-lab">
+     <div><span class="micro">ATLAS / MICROPHONE LOOPBACK</span><p id="mic-status" role="status" aria-live="polite">Mic idle. Nothing recorded or transmitted.</p></div>
+     <div class="atlas-actions">
+       <button id="mic-record" type="button">Record 5 sec</button>
+       <button id="mic-play" type="button" disabled>Play recording</button>
+     </div>
+     <audio id="mic-audio" preload="none"></audio>
+   </div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Environment</h3><span class="lamp">LOCAL DEMO</span></div>
+   <div class="mini-grid">
+    <div class="mini"><div><h3>LEVOIT AIR</h3><p id="purifier-label">Purifier off</p></div><button class="chip" id="purifier" aria-pressed="false">POWER</button></div>
+    <div class="mini"><div><h3>FAN SPEED</h3><p>Simulated setting</p></div><div class="chip-row" role="group" aria-label="Fan speed"><button class="chip" data-fan="1" aria-pressed="true">1</button><button class="chip" data-fan="2" aria-pressed="false">2</button><button class="chip" data-fan="3" aria-pressed="false">3</button></div></div>
+   </div>
+   <div class="slide-lounge" aria-label="Lounge slide out simulation; no motor is connected">
+     <div class="systems-heading"><span class="micro">LOUNGE / SLIDE-OUT</span><span class="lamp">NO MOTOR</span></div>
+     <p id="lounge-slide-status" role="status" aria-live="polite">DEMO POSITION: IN • Actual position unknown</p>
+     <div class="slide-groove" aria-hidden="true"><span id="lounge-slide-fill"></span></div>
+     <div class="slide-actions" role="group" aria-label="Simulated lounge slide controls">
+       <button id="lounge-slide-out" type="button" aria-pressed="false">SLIDE OUT</button>
+       <button id="lounge-slide-in" type="button" aria-pressed="true">SLIDE IN</button>
+     </div>
+     <small>SIMULATION ONLY — actual room must be inspected inside and outside. No motor, limit switches, or clearance sensors connected.</small>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="screen" id="exterior" role="tabpanel" aria-labelledby="tab-exterior" hidden>
+ <div class="hero">
+  <div><span class="micro">02 / THE GREAT OUTDOORS</span><h2>Step into the evening.</h2><p>Porch lights, visitors, and that shady-lake feeling.</p></div>
+  <div class="mode-mark"><strong>THE GROUNDS</strong><small>EXTERIOR · DEMO</small></div>
+ </div>
+ <div class="grid">
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Outdoor lighting</h3><span class="lamp">READY</span></div>
+   <div class="scene-row">
+    <button class="push" data-outscene="sunset" aria-pressed="true"><b>Sunset</b><small>Golden hour</small></button>
+    <button class="push" data-outscene="porch" aria-pressed="false"><b>Porch Glow</b><small>Come on in</small></button>
+    <button class="push" data-outscene="off" aria-pressed="false"><b>Lights Out</b><small>Good night</small></button>
+   </div>
+   <div class="control"><div><b>Exterior LEDs</b><p>Porch ambiance</p></div><span class="number" id="exterior-value">55%</span></div>
+   <div class="rotary-unit"><div class="dial-surround" aria-hidden="true"></div><div class="rotary-knob" id="exterior-dial" role="slider" tabindex="0" data-rotary="outside" aria-label="Exterior LED brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55" aria-valuetext="55 percent"><span class="dial-face"><span class="dial-pointer"></span></span></div><div class="dial-markings"><span>MIN</span><span>LED LEVEL</span><span>MAX</span></div></div>
+   <div class="atlas"><div><span class="micro">DOORBELL / SIMULATOR</span><h3>Someone at the door?</h3><p>No live video or camera connection</p></div><button id="doorbell">Test doorbell</button></div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">The grounds</h3><span class="lamp">DEMO STATUS</span></div>
+   <div class="illustration" aria-hidden="true"></div>
+   <div class="status-line"><span>Porch lighting</span><strong id="porch-status">55%</strong></div>
+   <div class="status-line"><span>Pathway lights</span><button class="chip" id="pathway" aria-pressed="false">OFF</button></div>
+   <div class="status-line"><span>Doorbell</span><strong>SIMULATED</strong></div>
+   <div class="status-line"><span>Security / camera</span><strong>NOT CONNECTED</strong></div>
+   <div class="tanks-panel" aria-label="RV holding tank levels, manual estimates only">
+     <div class="systems-heading"><span class="micro">JAYCO / TANK LEVELS</span><span class="lamp">NO SENSORS</span></div>
+     <p class="tanks-hint">No live readings. Move each slider to record a manual estimate on this tablet.</p>
+     <div class="tank-row">
+       <div class="tank-name"><strong>FRESH WATER</strong><span id="tank-fresh-value">NO READING</span></div>
+       <div class="tank-meter" id="tank-fresh-meter" role="progressbar" aria-label="Fresh water estimated level" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Not recorded"><span id="tank-fresh-fill"></span></div>
+       <input id="tank-fresh" type="range" min="0" max="100" step="25" value="0" data-tank="fresh" aria-label="Set fresh water estimate in percent">
+     </div>
+     <div class="tank-row">
+       <div class="tank-name"><strong>GRAY WATER</strong><span id="tank-gray-value">NO READING</span></div>
+       <div class="tank-meter" id="tank-gray-meter" role="progressbar" aria-label="Gray water estimated level" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Not recorded"><span id="tank-gray-fill"></span></div>
+       <input id="tank-gray" type="range" min="0" max="100" step="25" value="0" data-tank="gray" aria-label="Set gray water estimate in percent">
+     </div>
+     <div class="tank-row">
+       <div class="tank-name"><strong>BLACK WATER</strong><span id="tank-black-value">NO READING</span></div>
+       <div class="tank-meter" id="tank-black-meter" role="progressbar" aria-label="Black water estimated level" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Not recorded"><span id="tank-black-fill"></span></div>
+       <input id="tank-black" type="range" min="0" max="100" step="25" value="0" data-tank="black" aria-label="Set black water estimate in percent">
+     </div>
+     <button class="clear-tanks" id="tank-reset" type="button">CLEAR MANUAL ESTIMATES</button>
+     <small>Estimates only — not usable for overflow prevention until sensors are installed and verified.</small>
+   </div>
+  </div>
+ </div>
+</section>
+</div>
+<footer class="footer">
+ <span><strong>●</strong> &nbsp; BACHELOR PAD / GE STEREO EDITION 0.9.1</span>
+ <span id="event" role="status" aria-live="polite">Ready for a little fun.</span>
+ <span class="demo-label">SIMULATION ONLY • NO LIVE DEVICE CONTROL</span>
+</footer>
+</main>
+<div id="overlay" class="overlay" hidden>
+ <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-copy">
+ <span class="micro" id="dialog-kicker">ATLAS / SYSTEM MESSAGE</span><h2 id="dialog-title">Welcome home.</h2>
+ <p id="dialog-copy">Shady Lake is ready for you.</p>
+ <button id="dismiss" class="action">Sounds good</button>
+ </div>
+</div>
+<script>
+(function(){
+'use strict';
+
+// Wall Edition tactile feedback: synthesized metal-contact click, never a device-success cue.
+var wallAudio=null;
+function wallClick(){
+  try{
+    var Ctx=window.AudioContext||window.webkitAudioContext;
+    if(Ctx){wallAudio=wallAudio||new Ctx();if(wallAudio.state==='suspended')wallAudio.resume();
+      var t=wallAudio.currentTime,osc=wallAudio.createOscillator(),gain=wallAudio.createGain();
+      osc.type='square';osc.frequency.setValueAtTime(820,t);osc.frequency.exponentialRampToValueAtTime(220,t+.012);
+      gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.30,t+.001);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.022);osc.connect(gain);gain.connect(wallAudio.destination);osc.start(t);osc.stop(t+.024);
+    }
+    if(navigator.vibrate)navigator.vibrate(12);
+  }catch(e){} // Unsupported audio/haptics must never prevent a control action.
+}
+if(document.addEventListener){
+  document.addEventListener('pointerdown',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('button');
+    if(!b||b.disabled)return;
+    wallClick();b.classList.add('wall-pressed');
+  },{passive:true});
+  ['pointerup','pointercancel'].forEach(function(name){document.addEventListener(name,function(){document.querySelectorAll('button.wall-pressed').forEach(function(b){b.classList.remove('wall-pressed');});},{passive:true});});
+}
+
+var keys={scene:'lounge',inside:65,outside:55,purifier:false,fan:1,pathway:false,outscene:'sunset'};
+var state=Object.assign({},keys);
+try{var loaded=JSON.parse(localStorage.getItem('bachelor-pad-demo-v1')||'{}');if(loaded&&typeof loaded==='object')for(var key of Object.keys(keys)){if(typeof loaded[key]===typeof keys[key])state[key]=loaded[key];}}catch(_){}
+function save(){try{localStorage.setItem('bachelor-pad-demo-v1',JSON.stringify(state));}catch(_){}}
+function note(message){document.getElementById('event').textContent=message;}
+function selectPage(page){for(var name of ['interior','exterior']){var active=name===page;document.getElementById(name).hidden=!active;var btn=document.getElementById('tab-'+name);btn.setAttribute('aria-selected',String(active));btn.tabIndex=active?0:-1;}note(page==='interior'?'Interior panel ready.':'Exterior panel ready.');}
+document.getElementById('tab-interior').addEventListener('click',function(){selectPage('interior')});
+document.getElementById('tab-exterior').addEventListener('click',function(){selectPage('exterior')});
+function render(){for(var dial of document.querySelectorAll('[data-rotary]')){var level=state[dial.dataset.rotary];dial.setAttribute('aria-valuenow',String(level));dial.setAttribute('aria-valuetext',level+' percent');dial.style.setProperty('--dial-angle',(-135+level*2.7)+'deg');}document.getElementById('interior-value').textContent=state.inside+'%';document.getElementById('exterior-value').textContent=state.outside+'%';document.getElementById('porch-status').textContent=state.outside+'%';document.getElementById('scene-status').textContent=state.scene==='morning'?'LAKE MORNING':state.scene==='movie'?'MOVIE NIGHT':state.scene==='date'?'DATE NIGHT':'LOUNGE';document.querySelectorAll('[data-scene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.scene===state.scene))});document.querySelectorAll('[data-outscene]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.outscene===state.outscene))});document.getElementById('purifier').setAttribute('aria-pressed',String(state.purifier));document.getElementById('purifier-label').textContent=state.purifier?'Purifier running · demo':'Purifier off';document.querySelectorAll('[data-fan]').forEach(function(b){b.setAttribute('aria-pressed',String(Number(b.dataset.fan)===state.fan))});document.getElementById('pathway').setAttribute('aria-pressed',String(state.pathway));document.getElementById('pathway').textContent=state.pathway?'ON':'OFF';save();}
+document.querySelectorAll('[data-scene]').forEach(function(b){b.addEventListener('click',function(){state.scene=b.dataset.scene;state.inside=state.scene==='movie'?16:state.scene==='morning'?90:state.scene==='date'?32:65;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
+document.querySelectorAll('[data-outscene]').forEach(function(b){b.addEventListener('click',function(){state.outscene=b.dataset.outscene;state.outside=state.outscene==='off'?0:state.outscene==='porch'?85:55;render();note(b.querySelector('b').textContent+' scene selected (simulation).');});});
+
+function adjustDial(dial,level){var key=dial.dataset.rotary;state[key]=Math.max(0,Math.min(100,Math.round(level)));render();note((key==='inside'?'Interior':'Exterior')+' brightness: '+state[key]+'% (simulation).');}
+function dialPointer(dial,e){var b=dial.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;if(Math.hypot(x,y)<9)return;var d=Math.atan2(y,x)*180/Math.PI+90;d=((d+540)%360)-180;if(Math.abs(d)>135)return;adjustDial(dial,(d+135)/2.7);}
+document.querySelectorAll('[data-rotary]').forEach(function(dial){
+dial.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();dial.focus();dial.setPointerCapture(e.pointerId);dialPointer(dial,e);});
+dial.addEventListener('pointermove',function(e){if(dial.hasPointerCapture(e.pointerId))dialPointer(dial,e);});
+dial.addEventListener('pointerup',function(e){if(dial.hasPointerCapture(e.pointerId))dial.releasePointerCapture(e.pointerId);});
+dial.addEventListener('pointercancel',function(e){if(dial.hasPointerCapture(e.pointerId))dial.releasePointerCapture(e.pointerId);});
+dial.addEventListener('keydown',function(e){var key=dial.dataset.rotary,step=e.shiftKey?10:5,v=state[key];if(e.key==='ArrowUp'||e.key==='ArrowRight')v+=step;else if(e.key==='ArrowDown'||e.key==='ArrowLeft')v-=step;else if(e.key==='Home')v=0;else if(e.key==='End')v=100;else return;e.preventDefault();e.stopPropagation();adjustDial(dial,v);});
+});
+
+document.getElementById('purifier').addEventListener('click',function(){state.purifier=!state.purifier;render();note('Levoit simulated '+(state.purifier?'on':'off')+'.');});
+document.querySelectorAll('[data-fan]').forEach(function(b){b.addEventListener('click',function(){state.fan=Number(b.dataset.fan);render();note('Simulated fan speed '+state.fan+'.');});});
+document.getElementById('pathway').addEventListener('click',function(){state.pathway=!state.pathway;render();note('Pathway lights simulated '+(state.pathway?'on':'off')+'.');});
+var overlay=document.getElementById('overlay'),lastFocus=null;
+function message(kicker,title,copy){lastFocus=document.activeElement;document.getElementById('dialog-kicker').textContent=kicker;document.getElementById('dialog-title').textContent=title;document.getElementById('dialog-copy').textContent=copy;overlay.hidden=false;document.getElementById('dismiss').focus();}
+function dismiss(){overlay.hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+// Native browser speech synthesis. Audio plays on THIS device's selected output
+// (tablet speaker or Bluetooth output paired to the tablet, not a remote laptop).
+var voiceLabel=document.getElementById('voice-label');
+function speakScript(lines){
+  if(typeof window==='undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance==='undefined'){
+    voiceLabel.textContent='Voice unavailable in this browser. Try Chrome or Android text-to-speech settings.';
+    note('Voice is unavailable here; the visual demo still works.');
+    return false;
+  }
+  try{
+    var synth=window.speechSynthesis;
+    synth.cancel();
+    var u=new SpeechSynthesisUtterance(lines);
+    u.lang='en-US';u.rate=0.93;u.pitch=0.96;u.volume=1;
+    u.onstart=function(){voiceLabel.textContent='ATLAS SPEAKING / DEVICE AUDIO';};
+    u.onend=function(){voiceLabel.textContent='Voice test complete · This is scripted speech, not live AI.';};
+    u.onerror=function(){voiceLabel.textContent='Audio did not play. Check media volume, Bluetooth output and TTS voices.';note('Voice test failed; check this device’s speech service.');};
+    voiceLabel.textContent='Voice requested…';
+    synth.speak(u);
+    return true;
+  }catch(err){
+    voiceLabel.textContent='Voice startup failed. Check browser and speech settings.';
+    note('Voice failed to start. '+(err&&err.name?err.name:''));
+    return false;
+  }
+}
+document.getElementById('speak-test').addEventListener('click',function(){
+  speakScript('Shady Lake speaker check. Testing, one, two, three. If you can hear me, the Bluetooth audio path is working. The Donald approves.');
+});
+document.getElementById('arrival').addEventListener('click',function(){
+  message('ATLAS / ARRIVAL DEMO','Welcome back to Shady Lake.','Your favorite seat is waiting. The Donald may have other plans. The spoken greeting is scripted by your browser; a live AI voice is not connected yet.');
+  speakScript('Welcome home to Shady Lake. The lights are ready to set the mood. And I believe the Donald has already claimed your favorite seat.');
+  note('Arrival greeting simulated. Spoken audio uses this device’s output.');
+});
+
+/* Explicitly opt-in microphone check. Never upload, store, stream, or auto-listen.
+   Browser recording lives only in memory until the next recording or page close. */
+var micRecord=document.getElementById('mic-record');
+var micPlay=document.getElementById('mic-play');
+var micStatus=document.getElementById('mic-status');
+var micAudio=document.getElementById('mic-audio');
+var micRecorder=null,micStream=null,micTimer=null,micBlobUrl=null,micPending=false;
+function stopMicTracks(){if(micStream){micStream.getTracks().forEach(function(t){t.stop();});micStream=null;}}
+function clearMicTimer(){if(micTimer!==null){clearTimeout(micTimer);micTimer=null;}}
+function discardMicPlayback(){
+  try{micAudio.pause();}catch(_){}
+  micAudio.removeAttribute('src');
+  if(micBlobUrl){URL.revokeObjectURL(micBlobUrl);micBlobUrl=null;}
+  micPlay.disabled=true;
+}
+function endMicRecording(){
+  if(micRecorder&&micRecorder.state==='recording'){micRecorder.stop();}
+}
+micRecord.addEventListener('click',async function(){
+  if(micRecorder&&micRecorder.state==='recording'){endMicRecording();return;}
+  if(micPending)return;
+  if(typeof navigator==='undefined'||!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'||typeof MediaRecorder==='undefined'){
+    micStatus.textContent='Recording unavailable here. Use HTTPS and a current Android Chrome browser.';
+    return;
+  }
+  micPending=true;micRecord.disabled=true;
+  micStatus.textContent='Requesting microphone permission (only after your tap)…';
+  discardMicPlayback();
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    micRecorder=new MediaRecorder(micStream);
+    var captured=[];
+    micRecorder.ondataavailable=function(event){if(event.data&&event.data.size>0)captured.push(event.data);};
+    micRecorder.onstop=function(){
+      clearMicTimer();stopMicTracks();micRecord.disabled=false;micRecord.textContent='Record 5 sec';
+      if(captured.length){
+        var blob=new Blob(captured,{type:micRecorder.mimeType||captured[0].type||'audio/webm'});
+        micBlobUrl=URL.createObjectURL(blob);micAudio.src=micBlobUrl;micPlay.disabled=false;
+        micStatus.textContent='Recording ready. Tap Play to hear your own microphone. Not uploaded.';
+      }else{micStatus.textContent='No audio captured. Check tablet microphone permission.';}
+      micRecorder=null;
+    };
+    micRecorder.onerror=function(){clearMicTimer();stopMicTracks();micRecord.disabled=false;micRecord.textContent='Record 5 sec';micStatus.textContent='Microphone recording failed.';};
+    micRecorder.start();
+    micRecord.disabled=false;micRecord.textContent='Stop recording';
+    micStatus.textContent='● Recording for up to 5 seconds. The microphone is ON.';
+    micTimer=setTimeout(endMicRecording,5000);
+  }catch(err){
+    clearMicTimer();stopMicTracks();
+    micStatus.textContent=err&&err.name==='NotAllowedError'?'Mic access denied. Allow microphone permission in your browser to test.':'Mic unavailable. Check browser permissions and other apps using the mic.';
+    micRecord.disabled=false;micRecord.textContent='Record 5 sec';
+  }finally{micPending=false;}
+});
+micPlay.addEventListener('click',function(){
+  if(!micBlobUrl)return;
+  micAudio.currentTime=0;
+  var playback=micAudio.play();
+  if(playback&&typeof playback.catch==='function')playback.catch(function(){micStatus.textContent='Playback blocked. Tap Play again or check media volume.';});
+});
+window.addEventListener('pagehide',function(){clearMicTimer();if(micRecorder&&micRecorder.state==='recording')micRecorder.stop();stopMicTracks();discardMicPlayback();});
+
+
+/* Additional prototype state is intentionally isolated from the approved 0.3-0.6 scene state. */
+var systemDefaults={fresh:-1,gray:-1,black:-1,slide:0};
+var systemState=Object.assign({},systemDefaults);
+try{
+  var storedSystems=JSON.parse(localStorage.getItem('shady-lake-systems-v1')||'{}');
+  if(storedSystems && typeof storedSystems==='object'){
+    Object.keys(systemDefaults).forEach(function(k){
+      var v=storedSystems[k];
+      if(typeof v==='number'&&Number.isFinite(v)&&v>=-1&&v<=100)
+        systemState[k]=Math.round(v);
+    });
+  }
+}catch(_){}
+function saveSystems(){try{localStorage.setItem('shady-lake-systems-v1',JSON.stringify(systemState));}catch(_){}}
+function renderSystems(){
+  ['fresh','gray','black'].forEach(function(tank){
+    var level=systemState[tank],known=level>=0;
+    var input=document.getElementById('tank-'+tank);
+    var value=document.getElementById('tank-'+tank+'-value');
+    var fill=document.getElementById('tank-'+tank+'-fill');
+    var meter=document.getElementById('tank-'+tank+'-meter');
+    input.value=String(known?level:0);
+    value.textContent=known?'MANUAL '+level+'%':'NO READING';
+    fill.style.width=(known?level:0)+'%';
+    meter.setAttribute('aria-valuetext',known?'Manually entered '+level+' percent':'No reading; not connected to sensors');
+    if(known)meter.setAttribute('aria-valuenow',String(level));
+    else meter.removeAttribute('aria-valuenow');
+  });
+  document.getElementById('lounge-slide-status').textContent='DEMO POSITION: '+
+    (systemState.slide===100?'OUT':'IN')+' • Actual slide position unknown';
+  document.getElementById('lounge-slide-fill').style.width=systemState.slide+'%';
+  document.getElementById('lounge-slide-out').setAttribute('aria-pressed',String(systemState.slide===100));
+  document.getElementById('lounge-slide-in').setAttribute('aria-pressed',String(systemState.slide===0));
+  saveSystems();
+}
+document.querySelectorAll('[data-tank]').forEach(function(input){
+  input.addEventListener('input',function(){
+    var t=input.dataset.tank;
+    if(!Object.prototype.hasOwnProperty.call(systemDefaults,t)||t==='slide')return;
+    systemState[t]=Math.max(0,Math.min(100,Number(input.value)||0));
+    renderSystems();
+    note(t.toUpperCase()+' tank manually estimated at '+systemState[t]+'%. NO SENSOR.');
+  });
+});
+document.getElementById('tank-reset').addEventListener('click',function(){
+  ['fresh','gray','black'].forEach(function(t){systemState[t]=-1;});
+  renderSystems();
+  note('Manual tank estimates cleared. No sensors are connected.');
+});
+function setSlideDemo(position){
+  systemState.slide=position;
+  renderSystems();
+  note('Lounge slide simulation set to '+(position===100?'OUT':'IN')+
+    '. NO MOTOR CONNECTED. Check inside/outside clearances before operating a real slide.');
+}
+document.getElementById('lounge-slide-out').addEventListener('click',function(){setSlideDemo(100);});
+document.getElementById('lounge-slide-in').addEventListener('click',function(){setSlideDemo(0);});
+
+var ringTimeout;
+function resetDoorMonitor(){var glass=document.getElementById('door-glass');glass.classList.remove('is-ringing');document.getElementById('door-monitor-status').textContent='CAMERA OFFLINE';document.getElementById('door-monitor-title').textContent='NO VIDEO SIGNAL';document.getElementById('door-monitor-copy').textContent='Ready for doorbell integration';}
+function simulateDoorbell(showDialog){clearTimeout(ringTimeout);document.getElementById('door-glass').classList.add('is-ringing');document.getElementById('door-monitor-status').textContent='RINGING · DEMO';document.getElementById('door-monitor-title').textContent='VISITOR AT DOOR';document.getElementById('door-monitor-copy').textContent='Simulated ring · No live camera feed';note('Doorbell ring simulated. No camera connected.');if(showDialog)message('DOORBELL / DEMO','Ding dong.','Someone is at the front door. This is a test notification only; no real doorbell or camera is connected.');ringTimeout=setTimeout(resetDoorMonitor,9000);}
+document.getElementById('doorbell').addEventListener('click',function(){simulateDoorbell(true);});
+document.getElementById('doorbell-indoor').addEventListener('click',function(){simulateDoorbell(false);});
+document.getElementById('dismiss').addEventListener('click',dismiss);
+overlay.addEventListener('click',function(e){if(e.target===overlay)dismiss();});
+document.addEventListener('keydown',function(e){if(!overlay.hidden){if(e.key==='Escape')dismiss();else if(e.key==='Tab'){e.preventDefault();document.getElementById('dismiss').focus();}return;}if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var page=e.key==='ArrowRight'?'exterior':'interior';selectPage(page);document.getElementById('tab-'+page).focus();}});
+var touchX=0,touchY=0;var area=document.getElementById('swipe-area');
+area.addEventListener('touchstart',function(e){if(e.touches.length===1){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;}},{passive:true});
+area.addEventListener('touchend',function(e){if(!e.changedTouches.length||!touchX)return;var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;touchX=0;if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.4)selectPage(dx<0?'exterior':'interior');},{passive:true});
+function clock(){var now=new Date(),h=now.getHours()%12,m=now.getMinutes(),s=now.getSeconds();document.getElementById('clock').textContent=now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});document.getElementById('today').textContent=now.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase();document.getElementById('hand-hour').style.transform='translateX(-50%) rotate('+((h+m/60)*30)+'deg)';document.getElementById('hand-minute').style.transform='translateX(-50%) rotate('+((m+s/60)*6)+'deg)';}
+render();renderSystems();clock();setInterval(clock,30000);
+})();
+</script>
+</body>
+</html>

@@ -62,7 +62,7 @@ function dashboard(sharedStorage = new Map()) {
     getItem: key => sharedStorage.get(key) ?? null,
     setItem: (key, value) => sharedStorage.set(key, String(value))
   };
-  vm.runInNewContext(script, {
+  const vmGlobal = {
     document, localStorage, Date,
     window: {
       addEventListener() {},
@@ -93,8 +93,9 @@ function dashboard(sharedStorage = new Map()) {
     setTimeout: fn => { timers.push(fn); return timers.length; },
     clearTimeout: n => { if (timers[n - 1]) timers[n - 1] = null; },
     setInterval: () => 1
-  }, { timeout: 1500 });
-  return { elements, groups, timers, sharedStorage, document, spoken, capturedMicRequests, stoppedMicTracks, blobUrls };
+  };
+  vm.runInNewContext(script, vmGlobal, { timeout: 1500 });
+  return { elements, groups, timers, sharedStorage, document, spoken, capturedMicRequests, stoppedMicTracks, blobUrls, vmGlobal };
 }
 
 test('approved faceplate structure and a single valid inline script', () => {
@@ -107,7 +108,8 @@ test('approved faceplate structure and a single valid inline script', () => {
   }
   assert.match(html, /GE STEREO EDITION 0\.9\.1/);
   assert.match(html, /SIMULATION ONLY/);
-  assert.doesNotMatch(html, /<script[^>]+src=/);
+  const approvedExternalScripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(approvedExternalScripts, ['/wall-live.js'], 'only the approved same-origin integration script may load');
 });
 
 test('mechanically interlocked interior and exterior scene keys', () => {
@@ -134,6 +136,20 @@ test('mechanically interlocked interior and exterior scene keys', () => {
   assert.equal(selected('[data-outscene]').length, 1);
   assert.equal(selected('[data-outscene]')[0].dataset.outscene, 'off');
   assert.equal(d.elements.get('exterior-value').textContent, '0%');
+});
+
+test('live purifier state cannot be overwritten or toggled by the old demo renderer', () => {
+  const d = dashboard();
+  d.vmGlobal.window.shadyLakePurifierLive = true;
+  d.elements.get('purifier-label').textContent = 'LIVE • ON • High';
+  d.elements.get('purifier').setAttribute('aria-pressed', 'true');
+  d.groups['[data-scene]'].find(x => x.dataset.scene === 'movie').dispatch('click');
+  assert.equal(d.elements.get('purifier-label').textContent, 'LIVE • ON • High');
+  assert.equal(d.elements.get('purifier').getAttribute('aria-pressed'), 'true');
+  d.elements.get('purifier').dispatch('click');
+  d.groups['[data-fan]'][2].dispatch('click');
+  assert.equal(d.elements.get('purifier-label').textContent, 'LIVE • ON • High');
+  assert.doesNotMatch(d.elements.get('event').textContent, /Levoit simulated|Simulated fan/i);
 });
 
 test('Date Night key remains selected on browser refresh', () => {
@@ -287,8 +303,8 @@ test('local server serves only approved page with locked-down headers', async ()
     const response = await fetch(base + '/');
     assert.equal(response.status, 200);
     assert.match(await response.text(), /SHADY/);
-    assert.match(response.headers.get('content-security-policy'), /script-src 'sha256-[^']+'/);
-    assert.match(response.headers.get('content-security-policy'), /connect-src 'none'/);
+    assert.match(response.headers.get('content-security-policy'), /script-src 'self' 'sha256-[^']+'/);
+    assert.match(response.headers.get('content-security-policy'), /connect-src 'self' https:\/\/api\.openai\.com/);
     assert.match(response.headers.get('content-security-policy'), /media-src 'self' blob:/);
     assert.match(response.headers.get('permissions-policy'), /microphone=\(self\)/);
     assert.match(response.headers.get('permissions-policy'), /camera=\(\)/);
@@ -300,6 +316,15 @@ test('local server serves only approved page with locked-down headers', async ()
     assert.equal((await health.json()).status, 'ok');
     assert.equal((await fetch(base + '/?test=1')).status, 200);
     assert.equal((await fetch(base + '/secrets')).status, 404);
+    const liveScript = await fetch(base + '/wall-live.js');
+    assert.equal(liveScript.status, 200);
+    assert.match(await liveScript.text(), /ATLAS \/ LIVE VOICE/);
+    assert.match(liveScript.headers.get('content-type'), /javascript/);
+    const capabilities = await (await fetch(base + '/api/live/status')).json();
+    assert.equal(capabilities.atlasConfigured, false);
+    assert.equal(capabilities.purifierConfigured, false);
+    assert.equal((await fetch(base + '/api/live/purifier')).status, 401);
+    assert.equal((await fetch(base + '/api/bridge/purifier', {method:'POST'})).status, 503);
     assert.equal((await fetch(base + '/', { method: 'POST' })).status, 405);
   } finally {
     child.kill('SIGTERM');

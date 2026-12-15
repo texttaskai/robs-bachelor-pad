@@ -1,0 +1,25 @@
+name: Verify Atlas and Levoit wall integrations
+on:
+  push:
+    branches:
+      - feature/sl-atlas-levoit-live-0.9.2
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original dashboard and guarded integrations
+        run: npm test
+      - name: Syntax-check browser, bridge and server modules
+        run: node --check wall-live.js && node --check live-services.mjs && node --check local-bridges/levoit-home-assistant.mjs && node --check server.mjs
+      - name: Syntax-check direct VeSync bridge
+        run: python3 -m py_compile local-bridges/levoit-vesync.py
+      - name: Verify Core 200S sensor boundary
+        run: python3 -m unittest discover -s local-bridges -p 'test_levoit_vesync.py' -v
