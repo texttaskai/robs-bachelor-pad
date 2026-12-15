@@ -113,6 +113,9 @@ public final class MainActivity extends Activity {
     private void showSetup(String problem) {
         if (dashboard != null) {
             dashboard.stopLoading();
+            if (dashboard.getParent() instanceof ViewGroup) {
+                ((ViewGroup) dashboard.getParent()).removeView(dashboard);
+            }
             dashboard.destroy();
             dashboard = null;
         }
@@ -208,6 +211,9 @@ public final class MainActivity extends Activity {
         // Release the old WebView when reconnecting/falling back.
         if (dashboard != null) {
             dashboard.stopLoading();
+            if (dashboard.getParent() instanceof ViewGroup) {
+                ((ViewGroup) dashboard.getParent()).removeView(dashboard);
+            }
             dashboard.destroy();
             dashboard = null;
         }
