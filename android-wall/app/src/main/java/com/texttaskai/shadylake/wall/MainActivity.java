@@ -129,7 +129,7 @@ public final class MainActivity extends Activity {
 
         TextView brand = text("SHADY LAKE  /  GE STEREO EDITION", 26, CREAM);
         panel.addView(brand);
-        panel.addView(text("LENOVO WALL 0.9.2 FIX  •  PRIVATE LIVE CONTROL", 15,
+        panel.addView(text("ORIGINAL GE EDITION  •  PRIVATE LIVE CONTROL", 15,
             Color.rgb(176, 191, 151)));
         if (!problem.isEmpty()) panel.addView(text(problem, 15,
             Color.rgb(255, 191, 135)));
