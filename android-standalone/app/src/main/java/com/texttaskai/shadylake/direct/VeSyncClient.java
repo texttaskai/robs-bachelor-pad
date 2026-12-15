@@ -217,6 +217,12 @@ final class VeSyncClient {
 
     void select(Device selected) { device = selected; }
 
+    void logout() {
+        token = null;
+        accountId = null;
+        device = null;
+    }
+
     private JSONObject bypass(String method, JSONObject data) throws IOException {
         nonempty(token, "VeSync session");
         if (device == null) throw new IOException("No Core 200S selected");
